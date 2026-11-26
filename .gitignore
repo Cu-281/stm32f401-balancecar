@@ -1,0 +1,11 @@
+# 忽略 Keil 编译生成的输出目录
+Objects/
+Listings/
+DebugConfig/
+
+# 忽略用户特定的配置文件（避免多人协作冲突）
+*.uvoptx
+*.uvguix.*
+
+# 忽略编译产生的中间文件和可执行文件
+*.o *.obj *.axf *.hex *.bin *.map *.lst *.crf *.d *.lnp *.htm *.iex                                                                                                                                                                                                          

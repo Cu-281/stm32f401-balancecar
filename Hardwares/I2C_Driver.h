@@ -1,0 +1,71 @@
+#ifndef __I2C_DRIVER_H
+#define __I2C_DRIVER_H
+#include "SH_i2c.h"
+#include "DataFrame.h"
+
+#define I2C_NUM 3
+
+/*核心正交状态机定义*/
+typedef enum{
+	I2C_T_IDLE = 0,
+	I2C_T_WRITE = 1,
+	I2C_T_READ,
+	I2C_T_ERROR,
+	I2C_T_MAX
+} I2C_TASK_STATUS;//宏观外设状态
+
+typedef enum{
+	//I2C_R_IDLE = 0,
+	I2C_R_START = 0,
+	I2C_R_WRITEADDR = 1,
+	I2C_R_WRITEDATA,
+	I2C_R_RESTART,
+	I2C_R_READDATA,
+	I2C_R_STOP,
+	I2C_R_ACK,
+	I2C_R_NACK,
+	I2C_R_MAX
+} I2C_TIME_STATUS;//运行时序状态
+
+/*I2C帧抽象*/
+typedef struct {
+	DataFrame_t base;	//基础帧类型
+	uint8_t addr;		//发送目标/来源地址
+	uint8_t w_or_r;		//0 = 读到的帧,1 = 要写的帧
+	
+	/*流转标识，语义为：当前发到了base在完全发送情况下所有所需字节的第几个，
+	当某一字节不需要发送时，会+1并检查下一个需要发送的字节发送，每次发送完一字节也+1*/
+	uint16_t pos;
+} I2C_Frame;
+
+/*I2C外设句柄（前向声明）*/
+typedef struct I2C_DriverTypeDef I2C_DriverHandle;
+
+I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_ByteLen,//接收字节流缓冲，要求为字节流队列
+									I2C_Frame* TX_Frame_Arr,uint16_t TX_FrameLen,		//发送帧缓冲，帧缓冲类型要求为I2C_Frame
+										I2C_Frame* RX_Frame_Arr,uint16_t RX_FrameLen);	//接收帧缓冲，放从接收字节流里解析出的帧
+#define I2C_Driver_InitFast(I2C, rx_barr, tx_farr, rx_farr) \
+do { \
+    _Static_assert(sizeof(rx_barr[0]) == 1,               "RX_Byte_Arr must be uint8_t"); \
+    _Static_assert(sizeof(tx_farr[0]) == sizeof(I2C_Frame), "TX_Frame_Arr must be I2C_Frame"); \
+    _Static_assert(sizeof(rx_farr[0]) == sizeof(I2C_Frame), "RX_Frame_Arr must be I2C_Frame"); \
+    I2C_Driver_Init(I2C, rx_barr, sizeof(rx_barr) / sizeof(uint8_t), \
+                    tx_farr, sizeof(tx_farr) / sizeof(I2C_Frame),     \
+                    rx_farr, sizeof(rx_farr) / sizeof(I2C_Frame));     \
+} while(0)
+					
+
+//用指定实例写一个帧
+void I2C_WriteFrame(I2C_DriverHandle* I2Cx,uint8_t addr,DataFrame_t Frame);
+
+//用指定实例把一段字节流发送到指定地址（组帧进TX）
+void I2C_WriteDatas(I2C_DriverHandle* I2Cx,uint8_t addr,uint8_t* Data,uint8_t len);
+
+//按帧模板读字节流并组帧入接收帧缓冲
+void I2C_Read(I2C_DriverHandle* I2Cx,uint8_t addr,FrameHandle_t* Handle);
+
+//接收帧出队
+bool I2C_RXFrameOut(I2C_DriverHandle* I2Cx,I2C_Frame* out);
+
+
+#endif
