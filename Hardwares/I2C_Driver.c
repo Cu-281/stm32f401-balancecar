@@ -22,37 +22,42 @@ static I2C_DriverHandle I2C_List[I2C_NUM] = {0};
 static uint8_t I2C_nowidx = 0;
 
 /*I2C动作函数定义*/
-typedef void (*I2C_Action)(I2C_DriverHandle* I2Cx);
+typedef void (*I2C_Action)(I2C_DriverHandle* I2Ch);
 
-static inline void i2c_changestatu(I2C_DriverHandle* I2Cx,I2C_TASK_STATUS newtask,I2C_TIME_STATUS newtime);
+static inline void i2c_changestatu(I2C_DriverHandle* I2Ch,I2C_TASK_STATUS newtask,I2C_TIME_STATUS newtime){
+	I2Ch->lastTask = I2Ch->Task;
+	I2Ch->lastTime = I2Ch->Time;
+	I2Ch->Task = newtask;
+	I2Ch->Time = newtime;
+}
 
 /*非法状态统一进error，暂时只支持轮询手动恢复或中断恢复，后续集成软件看门狗*/
-static void i2c_to_err(I2C_DriverHandle* I2Cx){
-	
+static void i2c_to_err(I2C_DriverHandle* I2Ch){
+	i2c_changestatu(I2Ch,I2C_T_ERROR,I2Ch->Time);
 }
 
 /*空闲状态（空闲忽略）*/
-static void empty(I2C_DriverHandle* I2Cx);
+static void empty(I2C_DriverHandle* I2Ch);
 
 /*写状态*/
-static void write_start(I2C_DriverHandle* I2Cx);
-static void write_addr(I2C_DriverHandle* I2Cx);
-static void write_wdata(I2C_DriverHandle* I2Cx);
-static void write_ack(I2C_DriverHandle* I2Cx);
-static void write_stop(I2C_DriverHandle* I2Cx);
+static void write_start(I2C_DriverHandle* I2Ch);
+static void write_addr(I2C_DriverHandle* I2Ch);
+static void write_wdata(I2C_DriverHandle* I2Ch);
+static void write_ack(I2C_DriverHandle* I2Ch);
+static void write_stop(I2C_DriverHandle* I2Ch);
 
 /*读状态*/
-static void read_start(I2C_DriverHandle* I2Cx);
-static void read_addr(I2C_DriverHandle* I2Cx);
-static void read_restart(I2C_DriverHandle* I2Cx);
-static void read_wdata(I2C_DriverHandle* I2Cx);
-static void read_ack(I2C_DriverHandle* I2Cx);
-static void read_rdata(I2C_DriverHandle* I2Cx);
-static void read_stop(I2C_DriverHandle* I2Cx);
-static void read_nack(I2C_DriverHandle* I2Cx);
+static void read_start(I2C_DriverHandle* I2Ch);
+static void read_addr(I2C_DriverHandle* I2Ch);
+static void read_restart(I2C_DriverHandle* I2Ch);
+static void read_wdata(I2C_DriverHandle* I2Ch);
+static void read_ack(I2C_DriverHandle* I2Ch);
+static void read_rdata(I2C_DriverHandle* I2Ch);
+static void read_stop(I2C_DriverHandle* I2Ch);
+static void read_nack(I2C_DriverHandle* I2Ch);
 
 /*错误状态*/
-static void take_err(I2C_DriverHandle* I2Cx);
+static void take_err(I2C_DriverHandle* I2Ch);
 
 static I2C_Action I2C_Actions[I2C_T_MAX][I2C_R_MAX] = {
 	/*I2C_R_START,I2C_R_WRITEADDR,I2C_R_WRITEDATA,I2C_R_RESTART,I2C_R_READDATA,I2C_R_STOP,I2C_R_ACK,I2C_R_NACK*/
@@ -89,15 +94,17 @@ I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_
 }
 
 //用指定实例写一个帧
-void I2C_WriteFrame(I2C_DriverHandle* I2Cx,uint8_t addr,DataFrame_t Frame);
+void I2C_WriteFrame(I2C_DriverHandle* I2Ch,uint8_t addr,DataFrame_t Frame);
 
 //用指定实例把一段字节流发送到指定地址（组帧进TX）
-void I2C_WriteDatas(I2C_DriverHandle* I2Cx,uint8_t addr,uint8_t* Data,uint8_t len);
+void I2C_WriteDatas(I2C_DriverHandle* I2Ch,uint8_t addr,uint8_t* Data,uint8_t len);
 
 //按帧模板读字节流并组帧入接收帧缓冲
-void I2C_Read(I2C_DriverHandle* I2Cx,uint8_t addr,FrameHandle_t* Handle);
+void I2C_Read(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* Handle);
 
 //接收帧出队
-bool I2C_RXFrameOut(I2C_DriverHandle* I2Cx,I2C_Frame* out);
+bool I2C_RXFrameOut(I2C_DriverHandle* I2Ch,I2C_Frame* out);
+	
+
 	
 	
