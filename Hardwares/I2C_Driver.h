@@ -53,19 +53,21 @@ do { \
                     tx_farr, sizeof(tx_farr) / sizeof(I2C_Frame),     \
                     rx_farr, sizeof(rx_farr) / sizeof(I2C_Frame));     \
 } while(0)
-					
+
+//I2C实例时序推进一步
+void I2C_PushStep(I2C_DriverHandle* I2Ch);
 
 //用指定实例写一个帧
-void I2C_WriteFrame(I2C_DriverHandle* I2Cx,uint8_t addr,DataFrame_t Frame);
+void I2C_WriteFrame(I2C_DriverHandle* I2Ch,uint8_t addr,DataFrame_t Frame);
 
 //用指定实例把一段字节流发送到指定地址（组帧进TX）
-void I2C_WriteDatas(I2C_DriverHandle* I2Cx,uint8_t addr,uint8_t* Data,uint8_t len);
+void I2C_WriteDatas(I2C_DriverHandle* I2Ch,uint8_t addr,uint8_t* Data,uint8_t len);
 
 //按帧模板读字节流并组帧入接收帧缓冲
-void I2C_Read(I2C_DriverHandle* I2Cx,uint8_t addr,FrameHandle_t* Handle);
+void I2C_Read(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* Handle);
 
 //接收帧出队
-bool I2C_RXFrameOut(I2C_DriverHandle* I2Cx,I2C_Frame* out);
+bool I2C_RXFrameOut(I2C_DriverHandle* I2Ch,I2C_Frame* out);
 
 
 #endif
