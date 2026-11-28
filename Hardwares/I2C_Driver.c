@@ -2,8 +2,9 @@
 
 /*核心数据结构与管理表定义*/
 struct I2C_DriverTypeDef{
-	/*硬件外设*/
+	/*硬件外设与初始状态*/
 	SH_I2C* I2Cx;
+	I2C_InitTypeDef init;
 	
 	/*设备状态*/
 	I2C_TASK_STATUS Task;
@@ -11,13 +12,21 @@ struct I2C_DriverTypeDef{
 	I2C_TIME_STATUS Time;
 	I2C_TIME_STATUS lastTime;
 	
+	/*当前交互的设备地址与所有交互地址*/
+	uint8_t nDevAddr;
+	uint8_t DeviceAddrs[I2C_MAX_DEVNUM];
+	uint8_t DevNum;
+	
+	/*软复位次数，最多为I2C_MAX_SOFTRESTNUM，硬复位时清零*/
+	uint8_t softresetnum;
+	
+	/*硬复位次数*/
+	uint8_t hardresetnum;
+	
 	/*缓冲区*/
 	Queue_Typedef RX_ByteQueue;
 	Queue_Typedef TX_FrameQueue;
 	Queue_Typedef RX_FrameQueue;
-	
-	/*当前交互的设备地址*/
-	uint8_t DeviceAddr;
 };
 
 static I2C_DriverHandle I2C_List[I2C_NUM] = {0};
@@ -81,7 +90,8 @@ static I2C_Action I2C_Actions[I2C_T_MAX][I2C_R_MAX] = {
 
 I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_ByteLen,//接收字节流缓冲，要求为字节流队列
 									I2C_Frame* TX_Frame_Arr,uint16_t TX_FrameLen,		//发送帧缓冲，帧缓冲类型要求为I2C_Frame
-										I2C_Frame* RX_Frame_Arr,uint16_t RX_FrameLen)	//接收帧缓冲，放从接收字节流里解析出的帧
+										I2C_Frame* RX_Frame_Arr,uint16_t RX_FrameLen,	//接收帧缓冲，放从接收字节流里解析出的帧
+										I2C_InitTypeDef init)							//硬件初始状态，硬复位用
 {
 	I2C_DriverHandle* h = NULL;
     if(I2Cx == NULL || RX_ByteLen == 0 || TX_FrameLen == 0 || RX_FrameLen == 0) {
@@ -90,8 +100,16 @@ I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_
     
     h = &I2C_List[I2C_nowidx];
     h->I2Cx = I2Cx;
-	h->DeviceAddr = 0x00;
-    
+	h->nDevAddr = 0x00;
+	h->DevNum = 0;
+    h->softresetnum = 0;
+	h->hardresetnum = 0;
+	h->init = init;
+	h->lastTask = I2C_T_IDLE;
+	h->Task = I2C_T_IDLE;
+	h->lastTime = I2C_R_STOP;
+	h->Time = I2C_R_STOP;
+	
     // 字节流缓冲：使用字节流接口，传入长度
     Queue_InitByte(&(h->RX_ByteQueue), RX_Byte_Arr, RX_ByteLen);
     
@@ -101,11 +119,53 @@ I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_
     // 接收帧缓冲：使用通用接口，传入长度和元素大小
     Queue_Init(&(h->RX_FrameQueue), RX_Frame_Arr, RX_FrameLen, sizeof(I2C_Frame));
     
+	I2C_Init(I2Cx,&init);
+	I2C_nowidx++;
     return h;
+}
+
+//校验地址是否存在于总线中
+bool I2C_CheckAddrExsit(I2C_DriverHandle* I2Ch,uint8_t Addr){
+	if(I2Ch == NULL){return false;}
+	bool exist = false;
+	if(I2Ch->DevNum == 0){return false;}
+	for(uint8_t i = 0;i < I2Ch->DevNum;i++){
+		if(I2Ch->DeviceAddrs[i] == Addr){exist = true;}
+	}
+	return exist;
+}
+
+//I2C总线添加一个可访问地址
+bool I2C_AddAddr(I2C_DriverHandle* I2Ch,uint8_t Addr){
+	if(I2Ch == NULL){return false;}
+	if(I2Ch->DevNum >= I2C_MAX_DEVNUM || I2C_CheckAddrExsit(I2Ch,Addr)){return false;}
+	I2Ch->DeviceAddrs[I2Ch->DevNum++] = Addr;
+	return true;
+}
+
+//I2C总线删除一个可访问地址
+bool I2C_DeletAddr(I2C_DriverHandle* I2Ch,uint8_t Addr){
+	if(I2Ch == NULL){return false;}
+	bool hasfined = false;
+	for(uint8_t i = 0;i < I2Ch->DevNum;i++){
+		if(hasfined){
+			I2Ch->DeviceAddrs[i - 1] = I2Ch->DeviceAddrs[i];
+			I2Ch->DeviceAddrs[i] = 0;
+		}else{
+			if(I2Ch->DeviceAddrs[i] == Addr){
+				hasfined = true;
+			}
+		}
+	}
+	if(hasfined){
+		I2Ch->DevNum--;
+	}
+	return hasfined;
 }
 
 //I2C实例时序推进一步
 void I2C_PushStep(I2C_DriverHandle* I2Ch){
+	if(I2Ch == NULL){return;}
 	I2C_Actions[I2Ch->Task][I2Ch->Time](I2Ch);
 }
 
@@ -135,8 +195,17 @@ static void empty(I2C_DriverHandle* I2Ch){
 
 /*写状态*/
 static void write_start(I2C_DriverHandle* I2Ch){
-	if(I2Ch->lastTask != I2C_T_IDLE){					//只允许从空闲状态切入
-		i2c_changetask(I2Ch,I2C_T_ERROR);
+	if(I2Ch->lastTime != I2C_R_STOP){
+		i2c_changetask(I2Ch,I2C_T_ERROR);//时序错误
+	}
+	I2C_Frame sendf;
+	if(!Queue_Check(&(I2Ch->TX_FrameQueue),&sendf,0)){
+		i2c_changetask(I2Ch,I2C_T_IDLE);//TX帧缓冲空
+		return;
+	}
+	I2Ch->nDevAddr = sendf.addr;
+	if(!sendf.base.valid || sendf.des != READ_REQUEST || !I2C_CheckAddrExsit(I2Ch,I2Ch->nDevAddr)){				//无效帧/非写帧/当前交互地址不存在
+		Queue_Out(&(I2Ch->TX_FrameQueue),&sendf);
 		return;
 	}
 	SH_I2C_Start(I2Ch->I2Cx);							//产生start时序
@@ -148,7 +217,7 @@ static void write_addr(I2C_DriverHandle* I2Ch){
 		return;
 	}
 	if(!SH_I2C_CheckEvent(I2Ch->I2Cx,I2C_EVENT_MASTER_MODE_SELECT)){return;}
-	SH_I2C_Send7BitADDR(I2Ch->I2Cx,I2Ch->DeviceAddr,I2C_Direction_Transmitter);//发送地址
+	SH_I2C_Send7BitADDR(I2Ch->I2Cx,I2Ch->nDevAddr,I2C_Direction_Transmitter);//发送地址
 	i2c_changestatu(I2Ch,I2C_T_WRITE,I2C_R_WRITEDATA);	//推进状态
 }
 static void write_wdata(I2C_DriverHandle* I2Ch){
@@ -156,45 +225,49 @@ static void write_wdata(I2C_DriverHandle* I2Ch){
 		i2c_changetask(I2Ch,I2C_T_ERROR);
 		return;
 	}
-	if(!SH_I2C_CheckEvent(I2Ch->I2Cx,I2C_EVENT_MASTER_BYTE_TRANSMITTING)){return;}
+	
+	if(SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_AF)){	//从机异常，未收到应答
+		i2c_changetask(I2Ch,I2C_T_ERROR);
+		return;
+	}
+	if(I2Ch->lastTime == I2C_R_WRITEADDR){
+		if(!SH_I2C_CheckEvent(I2Ch->I2Cx,I2C_EVENT_MASTER_TRANSMITTER_MODE_SELECTED)){return;}//检查事件：地址发送完成且收到应答
+	}else if(I2Ch->lastTime == I2C_R_WRITEDATA){
+		if(!SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_TXE)){return;}//检查事件：TX空
+	}else{
+		i2c_changetask(I2Ch,I2C_T_ERROR);//时序错乱
+		return;
+	}
 	
 	I2C_Frame sendf;
-	if(!Queue_Check(&(I2Ch->TX_FrameQueue),&sendf,0)){
-		i2c_changetime(I2Ch,I2C_R_STOP);
-		return;
-	}
-	if(!sendf.base.valid){
-		Queue_Out(&(I2Ch->TX_FrameQueue),&sendf);
-		i2c_changetime(I2Ch,I2C_R_STOP);
-		return;
-	}
+	Queue_Out(&(I2Ch->TX_FrameQueue),&sendf);//已在start校验
 	uint8_t senddata = 0;
-	if(sendf.w_or_r == 1){
-		if(sendf.pos == 0){
+	if(sendf.des == READ_REQUEST){
+		if(sendf.u.pos == 0){
 			if(sendf.base.SendMask & FRAME_FIELD_HEAD){
 				senddata = sendf.base.FrameHead;
 			}else{
-				sendf.pos++;
+				sendf.u.pos++;
 			}
 		}
-		if(sendf.pos == 1){
+		if(sendf.u.pos == 1){
 			if(sendf.base.SendMask & FRAME_FIELD_NUM){
 				senddata = sendf.base.DataNum;
 			}else{
-				sendf.pos++;
+				sendf.u.pos++;
 			}
 		}
-		if(sendf.pos > 1 && sendf.pos < (sendf.base.DataNum + 2)){
-			senddata = sendf.base.Datas[sendf.pos - 2];
+		if(sendf.u.pos > 1 && sendf.u.pos < (sendf.base.DataNum + 2)){
+			senddata = sendf.base.Datas[sendf.u.pos - 2];
 		}
-		if(sendf.pos == (sendf.base.DataNum + 2)){
+		if(sendf.u.pos == (sendf.base.DataNum + 2)){
 			if(sendf.base.SendMask & FRAME_FIELD_CHECK){
 				senddata = Chack_Data(&(sendf.base));
 			}else{
-				sendf.pos++;
+				sendf.u.pos++;
 			}
 		}
-		if(sendf.pos == (sendf.base.DataNum + 3)){
+		if(sendf.u.pos == (sendf.base.DataNum + 3)){
 			if(sendf.base.SendMask & FRAME_FIELD_TAIL){
 				senddata = sendf.base.FrameTail;
 				i2c_changetime(I2Ch,I2C_R_STOP);
@@ -204,6 +277,9 @@ static void write_wdata(I2C_DriverHandle* I2Ch){
 			}
 		}
 		SH_I2C_SendData(I2Ch->I2Cx,senddata);
+		sendf.u.pos++;
+		Queue_Put(&(I2Ch->TX_FrameQueue),&sendf);
+		i2c_changetime(I2Ch,I2C_R_WRITEDATA);
 	}else{
 		Queue_Out(&(I2Ch->TX_FrameQueue),&sendf);
 		i2c_changetime(I2Ch,I2C_R_STOP);
@@ -230,7 +306,43 @@ static void read_stop(I2C_DriverHandle* I2Ch);
 static void read_nack(I2C_DriverHandle* I2Ch);
 
 /*错误状态*/
-static void take_err(I2C_DriverHandle* I2Ch);
+static void take_err(I2C_DriverHandle* I2Ch){
+	switch((uint8_t)(I2Ch->lastTask)){
+		case I2C_T_IDLE:								//一般是地址访问出错或其他软件错误，通常在外部拦截
+			i2c_changestatu(I2Ch,I2C_T_IDLE,I2C_R_STOP);
+			return;
+		case I2C_T_WRITE: 								//写状态错误
+			if(SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_AF)){	//从机异常，未收到应答（暂不区分地址和数据，以后可以用lasttime与time正交实现）
+				SH_I2C_ClearFlag(I2Ch->I2Cx,I2C_FLAG_AF);		//清除标志
+				
+			}
+			if(SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_BERR)){//总线异常
+				SH_I2C_ClearFlag(I2Ch->I2Cx,I2C_FLAG_BERR);
+				if(I2Ch->softresetnum < I2C_MAX_SOFTRESTNUM){
+					SH_I2C_SoftReset(I2Ch->I2Cx);				//软复位并释放总线
+					I2Ch->softresetnum++;
+				}else{
+					SH_I2C_Reset(I2Ch->I2Cx);					//硬复位
+					I2Ch->softresetnum = 0;
+					Queue_Clear(&(I2Ch->RX_ByteQueue));
+					Queue_Clear(&(I2Ch->TX_FrameQueue));
+					Queue_Clear(&(I2Ch->RX_FrameQueue));
+					for(volatile int i = 0; i < 100; i++);
+					I2C_Init(I2Ch->I2Cx,&(I2Ch->init));
+					I2Ch->hardresetnum++;
+					return;
+				}
+			}
+			if(SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_ARLO)){
+				SH_I2C_ClearFlag(I2Ch->I2Cx,I2C_FLAG_ARLO);
+			}
+			SH_I2C_Stop(I2Ch->I2Cx);						
+			i2c_changestatu(I2Ch,I2C_T_IDLE,I2C_R_START);	//释放总线，之后加了看门狗可以加上错误记录
+			return;
+		
+	}
+	
+}
 
 	
 	

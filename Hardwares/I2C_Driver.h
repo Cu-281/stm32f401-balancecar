@@ -5,6 +5,17 @@
 
 #define I2C_NUM 3
 
+#ifndef I2C_MAX_DEVNUM
+#define I2C_MAX_DEVNUM 5
+#endif
+#if I2C_MAX_DEVNUM > 12 || I2C_MAX_DEVNUM < 1
+#error "I2C_MAX_DEVNUM must between 1 and 12!"
+#endif
+
+#ifndef I2C_MAX_SOFTRESTNUM
+#define I2C_MAX_SOFTRESTNUM 3
+#endif
+
 /*核心正交状态机定义*/
 typedef enum{
 	I2C_T_IDLE = 0,
@@ -27,15 +38,26 @@ typedef enum{
 	I2C_R_MAX
 } I2C_TIME_STATUS;//运行时序状态
 
+typedef enum{
+	WRITE_REQUEST = 0,	//读请求
+	READ_REQUEST = 1,	//写请求
+	READED_DATA			//读到的帧
+} I2C_FRAME_DES;
+
 /*I2C帧抽象*/
 typedef struct {
 	DataFrame_t base;	//基础帧类型
 	uint8_t addr;		//发送目标/来源地址
-	uint8_t w_or_r;		//0 = 读到的帧,1 = 要写的帧
+	I2C_FRAME_DES des;
 	
-	/*流转标识，语义为：当前发到了base在完全发送情况下所有所需字节的第几个，
-	当某一字节不需要发送时，会+1并检查下一个需要发送的字节发送，每次发送完一字节也+1*/
-	uint16_t pos;
+	/*pos为流转标识，读状态启用，语义为：当前发到了base在完全发送情况下所有所需字节的第几个，
+	当某一字节不需要发送时，会+1并检查下一个需要发送的字节发送，每次发送完一字节也+1，
+	n在*/
+	union {
+		uint16_t pos;
+		uint8_t n;
+	}u;
+	
 } I2C_Frame;
 
 /*I2C外设句柄（前向声明）*/
@@ -43,16 +65,26 @@ typedef struct I2C_DriverTypeDef I2C_DriverHandle;
 
 I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_ByteLen,//接收字节流缓冲，要求为字节流队列
 									I2C_Frame* TX_Frame_Arr,uint16_t TX_FrameLen,		//发送帧缓冲，帧缓冲类型要求为I2C_Frame
-										I2C_Frame* RX_Frame_Arr,uint16_t RX_FrameLen);	//接收帧缓冲，放从接收字节流里解析出的帧
-#define I2C_Driver_InitFast(I2C, rx_barr, tx_farr, rx_farr) \
+										I2C_Frame* RX_Frame_Arr,uint16_t RX_FrameLen,	//接收帧缓冲，放从接收字节流里解析出的帧
+										I2C_InitTypeDef init);							//硬件初始状态，硬复位用
+#define I2C_Driver_InitFast(I2C, rx_barr, tx_farr, rx_farr,init) \
 do { \
     _Static_assert(sizeof(rx_barr[0]) == 1,               "RX_Byte_Arr must be uint8_t"); \
     _Static_assert(sizeof(tx_farr[0]) == sizeof(I2C_Frame), "TX_Frame_Arr must be I2C_Frame"); \
     _Static_assert(sizeof(rx_farr[0]) == sizeof(I2C_Frame), "RX_Frame_Arr must be I2C_Frame"); \
     I2C_Driver_Init(I2C, rx_barr, sizeof(rx_barr) / sizeof(uint8_t), \
                     tx_farr, sizeof(tx_farr) / sizeof(I2C_Frame),     \
-                    rx_farr, sizeof(rx_farr) / sizeof(I2C_Frame));     \
+                    rx_farr, sizeof(rx_farr) / sizeof(I2C_Frame),init);     \
 } while(0)
+
+//校验地址是否存在于总线中
+bool I2C_CheckAddrExsit(I2C_DriverHandle* I2Ch,uint8_t Addr);
+
+//I2C总线添加一个可访问地址
+bool I2C_AddAddr(I2C_DriverHandle* I2Ch,uint8_t Addr);
+
+//I2C总线删除一个可访问地址
+bool I2C_DeletAddr(I2C_DriverHandle* I2Ch,uint8_t Addr);
 
 //I2C实例时序推进一步
 void I2C_PushStep(I2C_DriverHandle* I2Ch);
@@ -68,6 +100,7 @@ void I2C_Read(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* Handle);
 
 //接收帧出队
 bool I2C_RXFrameOut(I2C_DriverHandle* I2Ch,I2C_Frame* out);
+
 
 
 #endif
