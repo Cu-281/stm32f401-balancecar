@@ -39,8 +39,9 @@ typedef enum{
 } I2C_TIME_STATUS;//运行时序状态
 
 typedef enum{
-	WRITE_REQUEST = 0,	//读请求
-	READ_REQUEST = 1,	//写请求
+	
+	READ_REQUEST = 0,	//读请求
+	WRITE_REQUEST = 1,	//写请求
 	READED_DATA			//读到的帧
 } I2C_FRAME_DES;
 
@@ -53,10 +54,8 @@ typedef struct {
 	/*pos为流转标识，读状态启用，语义为：当前发到了base在完全发送情况下所有所需字节的第几个，
 	当某一字节不需要发送时，会+1并检查下一个需要发送的字节发送，每次发送完一字节也+1，
 	n在*/
-	union {
-		uint16_t pos;
-		uint8_t n;
-	}u;
+	uint16_t pos;
+	uint8_t n;
 	
 } I2C_Frame;
 
@@ -101,6 +100,9 @@ void I2C_Read(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* Handle);
 //接收帧出队
 bool I2C_RXFrameOut(I2C_DriverHandle* I2Ch,I2C_Frame* out);
 
+/*检查TX里下一帧的有效性，TX空也返回false（外部提供用于检查的内存来节省栈内存，结束时外部内存里是下一帧的拷贝，帧未出队），不校验地址存在性*/
+bool I2C_TX_NextFrame_Valid(I2C_DriverHandle* I2Ch,I2C_Frame* next);
 
-
+/*检查RX里下一帧的有效性，RX空也返回false（外部提供用于检查的内存来节省栈内存，结束时外部内存里是下一帧的拷贝，帧未出队），不校验地址存在性*/
+bool I2C_RX_NextFrame_Valid(I2C_DriverHandle* I2Ch,I2C_Frame* next);
 #endif
