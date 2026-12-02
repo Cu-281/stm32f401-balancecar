@@ -1358,9 +1358,9 @@
               <FilePath>.\Works\HW_Config.h</FilePath>
             </File>
             <File>
-              <FileName>Task_OLEDDispay.c</FileName>
+              <FileName>Task_OLEDDisplay.c</FileName>
               <FileType>1</FileType>
-              <FilePath>.\Task_OLEDDispay.c</FilePath>
+              <FilePath>.\Works\Task_OLEDDisplay.c</FilePath>
             </File>
           </Files>
         </Group>
