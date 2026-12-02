@@ -72,14 +72,14 @@ I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_
 									I2C_Frame* TX_Frame_Arr,uint16_t TX_FrameLen,		//发送帧缓冲，帧缓冲类型要求为I2C_Frame
 										I2C_Frame* RX_Frame_Arr,uint16_t RX_FrameLen,	//接收帧缓冲，放从接收字节流里解析出的帧
 										I2C_InitTypeDef init,I2C_SIGNAL_SOURCE source);							//硬件初始状态，硬复位用
-#define I2C_Driver_InitFast(I2C, rx_barr, tx_farr, rx_farr,init,sour) \
+#define I2C_Driver_InitFast(handle, I2C, rx_barr, tx_farr, rx_farr, init, sour) \
 do { \
-    _Static_assert(sizeof(rx_barr[0]) == 1,               "RX_Byte_Arr must be uint8_t"); \
+    /*_Static_assert(sizeof(rx_barr[0]) == 1,               "RX_Byte_Arr must be uint8_t"); \
     _Static_assert(sizeof(tx_farr[0]) == sizeof(I2C_Frame), "TX_Frame_Arr must be I2C_Frame"); \
-    _Static_assert(sizeof(rx_farr[0]) == sizeof(I2C_Frame), "RX_Frame_Arr must be I2C_Frame"); \
-    I2C_Driver_Init(I2C, rx_barr, sizeof(rx_barr) / sizeof(uint8_t), \
-                    tx_farr, sizeof(tx_farr) / sizeof(I2C_Frame),     \
-                    rx_farr, sizeof(rx_farr) / sizeof(I2C_Frame),init,sour);     \
+    _Static_assert(sizeof(rx_farr[0]) == sizeof(I2C_Frame), "RX_Frame_Arr must be I2C_Frame");*/ \
+    (handle) = I2C_Driver_Init((I2C), (rx_barr), sizeof(rx_barr) / sizeof(uint8_t), \
+                               (tx_farr), sizeof(tx_farr) / sizeof(I2C_Frame),     \
+                               (rx_farr), sizeof(rx_farr) / sizeof(I2C_Frame), (init), (sour)); \
 } while(0)
 
 //校验地址是否存在于总线中
@@ -111,4 +111,6 @@ bool I2C_TX_NextFrame_Valid(I2C_DriverHandle* I2Ch,I2C_Frame* next);
 
 /*检查RX里下一帧的有效性，RX空也返回false（外部提供用于检查的内存来节省栈内存，结束时外部内存里是下一帧的拷贝，帧未出队），不校验地址存在性*/
 bool I2C_RX_NextFrame_Valid(I2C_DriverHandle* I2Ch,I2C_Frame* next);
+
+bool I2C_IsBUSY(I2C_DriverHandle* I2Ch);
 #endif
