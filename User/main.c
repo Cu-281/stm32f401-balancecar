@@ -13,11 +13,8 @@ int main(void)
 	Works_Init();
 	vTaskStartScheduler();
 	while(1) {
-	}
-	/*while(1)
-	{
 		
-	}*/
+	}
 }
 
 void vApplicationStackOverflowHook( TaskHandle_t xTask, char * pcTaskName )
