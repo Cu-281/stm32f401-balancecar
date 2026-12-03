@@ -13,7 +13,8 @@ static uint8_t     OLED_DriverCnt = 0;
 /* ========== Config ========== */
 OLED_Driver *OLED_Config(uint8_t I2C_Addr,
                          OLED_CB_SendBuf  sendbuf,
-                         OLED_CB_SendByte sendbyte)
+                         OLED_CB_SendByte sendbyte,
+                         OLED_CB_IsBusy   isbusy)
 {
     if (sendbuf == NULL && sendbyte == NULL) return NULL;   /* 至少要有一个发送通道 */
     if (OLED_DriverCnt >= OLED_MAX_NUM) return NULL;
@@ -24,6 +25,7 @@ OLED_Driver *OLED_Config(uint8_t I2C_Addr,
     pDrv->i2c_addr = I2C_Addr;
     pDrv->sendbuf  = sendbuf;
     pDrv->sendbyte = sendbyte;
+	pDrv->isbusy = isbusy;
     pDrv->inited   = false;
 
     /* 虚拟显存初始化为空格 */
@@ -56,6 +58,15 @@ static void OLED_MakeCursorCmd(uint8_t page, uint8_t col, uint8_t out[3])
     out[2] = 0x00 | (col & 0x0F);            /* 列低 4 位 */
 }
 
+/* 等待 I2C 总线空闲：在需要"大量连续写"前调用，防止队列被灌爆。
+ * 带超时保护，避免从机异常导致死等。 */
+static void OLED_WaitBusIdle(OLED_Driver *pDrv)
+{
+    if (pDrv->isbusy == NULL) return;          /* 没接忙查询回调，退化为不等待 */
+    uint32_t timeout = 1000;                 /* 可调：超时上限 */
+    while (pDrv->isbusy() && timeout--) { }    /* 忙则空转等待，直到空闲或超时 */
+}
+
 /* ========== OLED_Init（初始化序列合并成一条命令字节流，只 START 一次） ========== */
 void OLED_Init(OLED_Driver *pDrv)
 {
@@ -68,15 +79,17 @@ void OLED_Init(OLED_Driver *pDrv)
         0x2E, 0xAF
     };
 	for(int i = 0;i < 1000000;i++){__NOP();}
-    /* 初始化序列一次性发完，避免每条命令一次 START */
-    OLED_SendCmdBuf(pDrv, init_cmds, sizeof(init_cmds));
+    OLED_WaitBusIdle(pDrv);                       /* 发之前确保总线空 */
 
-    /* 标记全屏脏，交给 Refresh 清屏 */
+    OLED_SendCmdBuf(pDrv, init_cmds, sizeof(init_cmds));
+    OLED_WaitBusIdle(pDrv);                       /* 发完 26 字节等总线消化 */
+
     pDrv->dirty_chars = ~(uint64_t)0;
     pDrv->inited = true;
+
+    /* 清屏：全量刷新，因为帧多，靠 WaitBusIdle 逐帧背压 */
     OLED_Refresh(pDrv);
 }
-
 /* ========== OLED_Clear（只清 Vram + 标记全脏） ========== */
 void OLED_Clear(OLED_Driver *pDrv)
 {
@@ -207,6 +220,7 @@ static void OLED_RefreshChar(OLED_Driver *pDrv, uint8_t Line, uint8_t Column)
 
         /* 定位光标到该页、该字符起始列 */
         OLED_MakeCursorCmd(page, base_col, cursor);
+		OLED_WaitBusIdle(pDrv); 
         OLED_SendCmdBuf(pDrv, cursor, 3);             /* 第一次写帧：命令段 */
 
         /* 取该半页 8 字节字模 */
@@ -214,6 +228,7 @@ static void OLED_RefreshChar(OLED_Driver *pDrv, uint8_t Line, uint8_t Column)
             seg[b] = glyph[half * 8 + b];
 
         /* 第二次写帧：数据段（8 字节连续） */
+		OLED_WaitBusIdle(pDrv); 
         if (pDrv->sendbuf){
             pDrv->sendbuf(0x40, seg, 8);
         }else{

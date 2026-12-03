@@ -13,21 +13,42 @@ void OLED_SendBuf(uint8_t ctrl, const uint8_t* data, const uint16_t len){
 	DataFrame_t f;
 	if(!DataFrame_Creat(&f,&h)){return;}
 	if(!DataFrame_SetData(&f, data,0, len)){return;}
-	I2C_WriteFrame(I2C_Driver1,I2Cx_OLED_ADDRESS,f);
+	//I2C_WriteFrameBlocking(I2C_Driver1,I2Cx_OLED_ADDRESS,f,1000);
+	I2C_WriteFrame(I2C_Driver1,OLED1->i2c_addr,f);
+}
+
+bool OLED_IsBusy_Buf(void){
+	return I2C_IsBUSY(I2C_Driver1);
 }
 
 void Task_OLEDDisplay_Fuc(void* pvParameters){
 	OLED1 = OLED_Config(I2Cx_OLED_ADDRESS,
                          OLED_SendBuf,
-                         NULL);
+                         NULL,
+						OLED_IsBusy_Buf);
 	OLED_Init(OLED1);
-	uint32_t t = 0;
+	static uint32_t t = 0;
+	static uint32_t k = 0;
+	static uint32_t time = 0;
+	static QMI8658_RawData data;
+	OLED_ShowNum(OLED1,0,0,t/1000,5);
+	//OLED_ShowNum(OLED1,1,0,0,5);
+	//OLED_ShowNum(OLED1,2,0,0,10);
 	while(1){
-		I2C_PushStep(I2C_Driver1);
-		if(pdTICKS_TO_MS(xTaskGetTickCount()) - t >= 1000){
-			t = pdTICKS_TO_MS(xTaskGetTickCount());
-			OLED_ShowNum(OLED1,0,0,t/1000,5);
-			OLED_Refresh(OLED1);
-		}
+		xQueueReceive(Queue_IMUData,&data,0);
+//		data = IMU1->data;
+//		Queue_Out(&Queue_IMUData,&data);
+		t = pdTICKS_TO_MS(xTaskGetTickCount());
+		OLED_ShowNum(OLED1,0,0,t/1000,5);
+//		time++;
+//		OLED_ShowNum(OLED1,1,0,time,5);
+		OLED_ShowNum(OLED1,1,0,data.ax,5);
+		OLED_ShowNum(OLED1,2,0,data.ay,5);
+		OLED_ShowNum(OLED1,3,0,data.az,5);
+		OLED_ShowNum(OLED1,1,9,data.gx,5);
+		OLED_ShowNum(OLED1,2,9,data.gy,5);
+		OLED_ShowNum(OLED1,3,9,data.gz,5);
+		OLED_Refresh(OLED1);
+		vTaskDelay(pdMS_TO_TICKS(20));
 	}
 }

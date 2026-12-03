@@ -54,7 +54,7 @@
 #define I2Cx_ACK              I2C_Ack_Enable
 #define I2Cx_ACKNOWLEDGEADDRESS I2C_AcknowledgedAddress_7bit
 #define I2Cx_OLED_ADDRESS     0x3C              /* SSD1306 默认 0x3C<<1 */
-#define I2Cx_MPU6050_ADDRESS  0x68              /* MPU6050 AD0=0 */
+#define I2Cx_QMI8658_ADDRESS  0x6B              /* QMI8658 */
 
 
 //USART（蓝牙串口透传）

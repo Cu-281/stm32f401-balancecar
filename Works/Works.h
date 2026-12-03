@@ -4,11 +4,16 @@
 #include <stdbool.h>
 #include "FreeRTOS.h"
 #include "task.h"
+#include "queue.h"
 #include "HW_Config.h"
 #include "OLED.h"
+#include "QMI8658.h"
 extern TaskHandle_t LED_light;
 extern TaskHandle_t Task_ctrl;
 extern TaskHandle_t Task_OLEDDisplay;
+//extern Queue_Typedef Queue_IMUData;
+extern QueueHandle_t Queue_IMUData;
+
 void Works_Init(void);
 
 
@@ -20,5 +25,7 @@ void Task_ctrl_Fuc(void* pvParameters);
 
 void Task_OLEDDisplay_Fuc(void* pvParameters);
 //void OLED_Register(void);
+void Task_I2CPushStep_Fuc(void* pvParameters);//改中断了
 
+void Task_QMI8658Read_Fuc(void* pvParameters);
 #endif
