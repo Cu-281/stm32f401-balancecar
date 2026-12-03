@@ -113,7 +113,7 @@ I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_
 										I2C_InitTypeDef init,I2C_SIGNAL_SOURCE source)							//硬件初始状态，硬复位用
 {
 	I2C_DriverHandle* h = NULL;
-    if(I2Cx == NULL || RX_ByteLen == 0 || TX_FrameLen == 0 || RX_FrameLen == 0) {
+    if(I2Cx == NULL || RX_ByteLen == 0 || TX_FrameLen == 0 || RX_FrameLen == 0 || I2C_nowidx >= I2C_NUM) {
         return h;
     }
     
@@ -214,11 +214,14 @@ bool I2C_WriteFrame(I2C_DriverHandle* I2Ch,uint8_t addr,DataFrame_t Frame){
 	f.des = WRITE_REQUEST;
 	f.n = 0;
 	f.pos = 0;
+	__disable_irq();
 	bool ok = Queue_Add(&(I2Ch->TX_FrameQueue),&f);
 	if(!ok){
+		__enable_irq();
 		return false;
 	}else{
 		I2C_PushStep(I2Ch);
+		__enable_irq();
 		return true;
 	}
 }
@@ -226,6 +229,7 @@ bool I2C_WriteFrame(I2C_DriverHandle* I2Ch,uint8_t addr,DataFrame_t Frame){
 //用指定实例把一段字节流发送到指定地址（组帧进TX）
 bool I2C_WriteDatas(I2C_DriverHandle* I2Ch,uint8_t addr,uint8_t* Data,uint8_t len){
 	if(!I2C_CheckAddrExsit(I2Ch,addr)){return false;}
+	
 	I2C_Frame f;
 	f.addr = addr;
 	f.base.CheckType = FRAME_CHECK_SUM8;
@@ -238,31 +242,42 @@ bool I2C_WriteDatas(I2C_DriverHandle* I2Ch,uint8_t addr,uint8_t* Data,uint8_t le
 	f.des = WRITE_REQUEST;
 	f.n = 0;
 	f.pos = 0;
+	__disable_irq();
 	bool ok = Queue_Add(&(I2Ch->TX_FrameQueue),&f);
 	if(!ok){
+		__enable_irq();
 		return false;
 	}else{
 		I2C_PushStep(I2Ch);
+		__enable_irq();
 		return true;
 	}
 }
 
 //按帧模板读字节流并组帧入接收帧缓冲
-bool I2C_Read(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* Handle){
+bool I2C_Read(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* Handle,uint8_t* reg_addr,uint8_t len){
+	
 	if(!I2C_CheckAddrExsit(I2Ch,addr)){return false;}
 	I2C_Frame f;
 	f.addr = addr;
 	DataFrame_Creat(&(f.base),Handle);
 	f.des = READ_REQUEST;
-	f.n = DataFrame_StreamLen(&(f.base));
+	f.n = (len > 0) ? len : 0;
 	f.pos = 0;
-	bool ok = Queue_Add(&(I2Ch->TX_FrameQueue),&f);
+	bool ok = false;
+	__disable_irq();
+	if(len > 0){ok = DataFrame_SetData(&(f.base),reg_addr,0,len);}
+	else{ok = true;}
 	if(!ok){
+		__enable_irq();
 		return false;
-	}else{
-		I2C_PushStep(I2Ch);
-		return true;
 	}
+	ok = Queue_Add(&(I2Ch->TX_FrameQueue),&f);
+	if(ok){
+		I2C_PushStep(I2Ch);
+	}
+	__enable_irq();	
+	return ok;
 }
 
 //接收帧出队
@@ -286,6 +301,48 @@ bool I2C_RX_NextFrame_Valid(I2C_DriverHandle* I2Ch,I2C_Frame* next){
 
 bool I2C_IsBUSY(I2C_DriverHandle* I2Ch){
 	return ((SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_BUSY)) || (I2Ch->Task != I2C_T_IDLE));
+}
+
+bool I2C_TXFull(I2C_DriverHandle* I2Ch){
+	return Queue_IsFull(&(I2Ch->TX_FrameQueue));
+}
+
+/* 阻塞式写一帧：内部自驱状态机，直到本帧完整发出（或超时/出错）返回。
+ * 返回 true=发送完成，false=出错/超时。
+ * 注意：调用期间会自行反复 I2C_PushStep，不依赖外部调度。 */
+bool I2C_WriteFrameBlocking(I2C_DriverHandle* I2Ch, uint8_t addr, DataFrame_t Frame, uint32_t timeout_tick){
+	uint32_t t = timeout_tick;
+	I2C_WriteFrame(I2Ch,addr,Frame);
+	while(I2C_IsBUSY(I2Ch) && t--){I2C_PushStep(I2Ch);}
+	if(t == 0){
+		return false;
+	}else{
+		return true;
+	}
+}
+
+/* 阻塞式写一段原始字节流（内部组帧后阻塞发送） */
+bool I2C_WriteDatasBlocking(I2C_DriverHandle* I2Ch, uint8_t addr, uint8_t* Data, uint8_t len, uint32_t timeout_tick){
+	uint32_t t = timeout_tick;
+	I2C_WriteDatas(I2Ch,addr,Data,len);
+	while(I2C_IsBUSY(I2Ch) && t--){I2C_PushStep(I2Ch);}
+	if(t == 0){
+		return false;
+	}else{
+		return true;
+	}
+}
+
+/*阻塞式读取并直接返回一字节*/
+bool I2C_ReadDataBlocking(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* out,uint8_t* reg_addr,uint8_t len, uint32_t timeout_tick){
+	uint32_t t = timeout_tick;
+	if(!I2C_Read(I2Ch,addr,out,reg_addr,len)){return false;}
+	while(I2C_IsBUSY(I2Ch) && t--){I2C_PushStep(I2Ch);}
+	if(t == 0){
+		return false;
+	}else{
+		return Queue_Out(&(I2Ch->RX_FrameQueue),out);
+	}
 }
 
 /*非法状态统一进error，暂时只支持轮询手动恢复或中断恢复，后续集成软件看门狗*/
@@ -452,15 +509,15 @@ static void read_addr(I2C_DriverHandle* I2Ch){
 		i2c_changestatu(I2Ch,I2C_T_READ,I2C_R_WRITEDATA);	//推进状态
 		I2Ch->needisr = true;
 	}else if(I2Ch->lastTime == I2C_R_RESTART){
-		SH_I2C_Send7BitADDR(I2Ch->I2Cx,I2Ch->nDevAddr,I2C_Direction_Receiver);//发送读方向地址
 		I2C_Frame readf;
 		if(!Queue_Check(&(I2Ch->TX_FrameQueue),&readf,0)){
 			i2c_changetask(I2Ch,I2C_T_ERROR);
 			I2Ch->needisr = true;
 			return;
 		}
+		SH_I2C_Send7BitADDR(I2Ch->I2Cx,I2Ch->nDevAddr,I2C_Direction_Receiver);//发送读方向地址
 		if(DataFrame_StreamLen(&(readf.base)) == 1){	//只有1字节，直接进stop读最后一个字节
-			while(!SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_EVENT_MASTER_RECEIVER_MODE_SELECTED)){__NOP();}
+			while(!SH_I2C_CheckEvent(I2Ch->I2Cx,I2C_EVENT_MASTER_RECEIVER_MODE_SELECTED)){__NOP();}//等上读方向地址彻底发完
 			SH_I2C_NACK(I2Ch->I2Cx);
 			SH_I2C_Stop(I2Ch->I2Cx);
 			Queue_Clear(&(I2Ch->RX_ByteQueue));				//清除读缓冲
@@ -478,7 +535,12 @@ static void read_restart(I2C_DriverHandle* I2Ch){
 		return;
 	}
 	if(!SH_I2C_CheckEvent(I2Ch->I2Cx,I2C_EVENT_MASTER_BYTE_TRANSMITTED)){return;}//与从机的读设置或其他协议确认完成，可以restart（第一次start已经完成的帧校验无需重复）
-	while(SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_BUSY)){__NOP();}
+	//while(SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_BUSY)){__NOP();}
+	if(SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_AF)){	// 从机NACK
+		i2c_changetask(I2Ch,I2C_T_ERROR);
+		I2Ch->needisr = true;
+		return;
+	}
 	SH_I2C_Start(I2Ch->I2Cx);							//产生start时序
 	i2c_changestatu(I2Ch,I2C_T_READ,I2C_R_WRITEADDR);//推进状态
 	I2Ch->needisr = true;
@@ -506,12 +568,13 @@ static void read_wdata(I2C_DriverHandle* I2Ch){
 	
 	I2C_Frame sendf;
 	if(Queue_Out(&(I2Ch->TX_FrameQueue),&sendf)){
-		if(sendf.pos < sendf.n){
+		if(sendf.pos < sendf.n - 1){
 			SH_I2C_SendData(I2Ch->I2Cx,sendf.base.Datas[sendf.pos++]);
 		}else{															
 			SH_I2C_SendData(I2Ch->I2Cx,sendf.base.Datas[sendf.pos]);	//最后一个
 			i2c_changetime(I2Ch,I2C_R_RESTART);
 			I2Ch->needisr = true;
+			Queue_Put(&(I2Ch->TX_FrameQueue),&sendf);
 			return;
 		}
 		Queue_Put(&(I2Ch->TX_FrameQueue),&sendf);
@@ -526,23 +589,31 @@ static void read_rdata(I2C_DriverHandle* I2Ch){
 		return;
 	}
 	I2C_Frame readf;
-	if(Queue_Check(&(I2Ch->TX_FrameQueue),&readf,0)){
-		if(I2Ch->lastTime == I2C_R_WRITEADDR){				//首次读
-			Queue_Clear(&(I2Ch->RX_ByteQueue));				//清除读缓冲
-		}
-		if(!SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_RXNE)){return;}
-		/*组读请求帧入队时即检查帧需求的字节数小于等于字节缓冲大小*/
-		if(DataFrame_StreamLen(&(readf.base)) > Queue_Get_count(&(I2Ch->RX_ByteQueue)) - 1){//先前字节
-			Queue_AddByte(&(I2Ch->RX_ByteQueue),SH_I2C_ReceiveData(I2Ch->I2Cx));
-			}else if(DataFrame_StreamLen(&(readf.base)) == Queue_Get_count(&(I2Ch->RX_ByteQueue)) - 1){//倒数第二个字节，置NACK进STOP读最后一字节
-			Queue_AddByte(&(I2Ch->RX_ByteQueue),SH_I2C_ReceiveData(I2Ch->I2Cx));
-			SH_I2C_NACK(I2Ch->I2Cx);
-			SH_I2C_Stop(I2Ch->I2Cx);
-			i2c_changetime(I2Ch,I2C_R_STOP);
-			I2Ch->needisr = true;
-			return;
-		}
+	if(!Queue_Check(&(I2Ch->TX_FrameQueue),&readf,0)){	//帧丢失应显式进ERROR，而不是静默
+		i2c_changetask(I2Ch,I2C_T_ERROR);
+		I2Ch->needisr = true;
+		return;
 	}
+	if(I2Ch->lastTime == I2C_R_WRITEADDR){				//首次读：先等+清ADDR(EV6)，再清缓冲，只一次
+		if(!SH_I2C_CheckEvent(I2Ch->I2Cx,I2C_EVENT_MASTER_RECEIVER_MODE_SELECTED)){return;} //读SR1+SR2会顺带清ADDR
+		Queue_Clear(&(I2Ch->RX_ByteQueue));
+		i2c_changetime(I2Ch,I2C_R_READDATA);			//★推进lastTime，保证只清一次
+	}
+	if(!SH_I2C_CheckSingleFlag(I2Ch->I2Cx,I2C_FLAG_RXNE)){return;}
+
+	uint16_t need = DataFrame_StreamLen(&(readf.base));
+	uint16_t have = Queue_Get_count(&(I2Ch->RX_ByteQueue));
+
+	if(need > have + 2){									//DR里不是倒数第二个/最后一个字节：正常ACK读
+		Queue_AddByte(&(I2Ch->RX_ByteQueue),SH_I2C_ReceiveData(I2Ch->I2Cx));
+	}else if(need == have + 2){								//DR里是倒数第二个字节：读完→NACK+STOP，交read_stop读最后一字节
+		Queue_AddByte(&(I2Ch->RX_ByteQueue),SH_I2C_ReceiveData(I2Ch->I2Cx));
+		SH_I2C_NACK(I2Ch->I2Cx);							//★在最后一字节到达前置NACK
+		SH_I2C_Stop(I2Ch->I2Cx);							//★STOP在最后一字节后生成
+		i2c_changetime(I2Ch,I2C_R_STOP);
+		I2Ch->needisr = true;
+	}
+	/* need == have+1 的情况由 read_stop 处理，不会进入本函数 */
 }
 static void read_stop(I2C_DriverHandle* I2Ch){
 	if(I2Ch->lastTask != I2C_T_READ){					//只允许连续读状态
@@ -557,9 +628,12 @@ static void read_stop(I2C_DriverHandle* I2Ch){
 		i2c_changetask(I2Ch,I2C_T_ERROR);
 		I2Ch->needisr = true;
 	}*/
+	SH_I2C_ACK(I2Ch->I2Cx);
+	dataf.des = READED_DATA;
 	DataFrame_UnpackByFrame(&(dataf.base),&(I2Ch->RX_ByteQueue));
 	Queue_Add(&(I2Ch->RX_FrameQueue),&dataf);						//入帧RX
 	i2c_changestatu(I2Ch,I2C_T_IDLE,I2C_R_STOP);
+	
 	I2Ch->needisr = false;
 }
 
@@ -672,6 +746,7 @@ static void take_err(I2C_DriverHandle* I2Ch){
 					next_dev_check(I2Ch,&f);
 				}
 			}else{										//读流程的软件/时序错误
+				SH_I2C_Stop(I2Ch->I2Cx);
 				I2C_Frame f;
 				while(!Queue_IsEmpty(&(I2Ch->TX_FrameQueue))){
 					if(I2C_TX_NextFrame_Valid(I2Ch,&f)){ break; }

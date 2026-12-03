@@ -101,7 +101,7 @@ bool I2C_WriteFrame(I2C_DriverHandle* I2Ch,uint8_t addr,DataFrame_t Frame);
 bool I2C_WriteDatas(I2C_DriverHandle* I2Ch,uint8_t addr,uint8_t* Data,uint8_t len);
 
 //按帧模板读字节流并组帧入接收帧缓冲
-bool I2C_Read(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* Handle);
+bool I2C_Read(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* Handle,uint8_t* reg_addr,uint8_t len);
 
 //接收帧出队
 bool I2C_RXFrameOut(I2C_DriverHandle* I2Ch,I2C_Frame* out);
@@ -113,4 +113,20 @@ bool I2C_TX_NextFrame_Valid(I2C_DriverHandle* I2Ch,I2C_Frame* next);
 bool I2C_RX_NextFrame_Valid(I2C_DriverHandle* I2Ch,I2C_Frame* next);
 
 bool I2C_IsBUSY(I2C_DriverHandle* I2Ch);
+
+bool I2C_TXFull(I2C_DriverHandle* I2Ch);
+
+/*阻塞式读写，填帧并轮询占线直到总线空闲*/
+
+/* 阻塞式写一帧：内部自驱状态机，直到本帧完整发出（或超时/出错）返回。
+ * 返回 true=发送完成，false=出错/超时。
+ * 注意：调用期间会自行反复 I2C_PushStep，不依赖外部调度。 */
+bool I2C_WriteFrameBlocking(I2C_DriverHandle* I2Ch, uint8_t addr, DataFrame_t Frame, uint32_t timeout_tick);
+
+/* 阻塞式写一段原始字节流（内部组帧后阻塞发送） */
+bool I2C_WriteDatasBlocking(I2C_DriverHandle* I2Ch, uint8_t addr, uint8_t* Data, uint8_t len, uint32_t timeout_tick);
+
+/*阻塞式读取并直接返回一字节*/
+bool I2C_ReadDataBlocking(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* out,uint8_t* reg_addr,uint8_t len, uint32_t timeout_tick);
+
 #endif
