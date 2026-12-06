@@ -2,6 +2,7 @@
 void LED_HW_Init(void)
 {
 	SH_Enable_Clock_GPIO(GPIOA);
+	SH_Enable_Clock_GPIO(GPIOC);
 	SH_Enable_Clock_TIM(TIM3);
 	
 	
@@ -20,7 +21,7 @@ void LED_HW_Init(void)
 	TimeBase.TIM_ClockDivision = TIM_CKD_DIV1;
 	TimeBase.TIM_CounterMode = TIM_CounterMode_Up;
 	TimeBase.TIM_Period = 999;
-	TimeBase.TIM_Prescaler = 168 - 1;
+	TimeBase.TIM_Prescaler = 84 - 1;
 	TimeBase.TIM_RepetitionCounter = 0;
 	
 	TIM_TimeBaseInit(TIM3,&TimeBase);
@@ -41,6 +42,11 @@ void LED_HW_Init(void)
 	
     SH_TIM_Enable(TIM3);
     //TIM_CtrlPWMOutputs(TIM3, ENABLE);          // 高级定时器必须使能MOE位
+	
+	GPIO_InitStruct.GPIO_Mode = GPIO_Mode_OUT;
+	GPIO_InitStruct.GPIO_Pin = GPIO_Pin_13;
+	GPIO_Init(GPIOC,&GPIO_InitStruct);
+	SH_GPIO_SetPins(GPIOC,GPIO_Pin_13);
 }
 
 void LED_light_Fuc(void* pvParameters)
@@ -55,8 +61,10 @@ void LED_light_Fuc(void* pvParameters)
         // 更新亮度值，实现渐变
         
         if(brightness >= 900){
+			SH_GPIO_TogglePins(GPIOC,GPIO_Pin_13);
 			direction = -1;
 		}else if(brightness <= 100){
+			SH_GPIO_TogglePins(GPIOC,GPIO_Pin_13);
 			direction = 1;
 		}
 		brightness += step * direction;

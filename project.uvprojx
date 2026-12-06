@@ -996,26 +996,6 @@
           <GroupName>Managers</GroupName>
           <Files>
             <File>
-              <FileName>mode_manager.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Public\Managers\mode_manager.c</FilePath>
-            </File>
-            <File>
-              <FileName>mode_manager.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\Public\Managers\mode_manager.h</FilePath>
-            </File>
-            <File>
-              <FileName>page_manager.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Public\Managers\page_manager.c</FilePath>
-            </File>
-            <File>
-              <FileName>page_manager.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\Public\Managers\page_manager.h</FilePath>
-            </File>
-            <File>
               <FileName>manager.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Public\Managers\manager.h</FilePath>
@@ -1089,6 +1069,16 @@
               <FileName>DataFrame.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Public\Software_Algorithms\inc\DataFrame.h</FilePath>
+            </File>
+            <File>
+              <FileName>soft_WWDG.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Public\Software_Algorithms\src\soft_WWDG.c</FilePath>
+            </File>
+            <File>
+              <FileName>soft_WWDG.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Public\Software_Algorithms\inc\soft_WWDG.h</FilePath>
             </File>
           </Files>
         </Group>
@@ -1229,6 +1219,21 @@
               <FileName>QMI8658.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Hardwares\QMI8658.h</FilePath>
+            </File>
+            <File>
+              <FileName>I2C_RecommandHWConfig.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardwares\I2C_RecommandHWConfig.h</FilePath>
+            </File>
+            <File>
+              <FileName>key_RecommandHWConfig.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardwares\key_RecommandHWConfig.h</FilePath>
+            </File>
+            <File>
+              <FileName>motor_RecommandHWConfig.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardwares\motor_RecommandHWConfig.h</FilePath>
             </File>
           </Files>
         </Group>
@@ -1381,6 +1386,26 @@
               <FileName>Task_QMI8658Read.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Works\Task_QMI8658Read.c</FilePath>
+            </File>
+            <File>
+              <FileName>KeysEvent.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Works\KeysEvent.h</FilePath>
+            </File>
+            <File>
+              <FileName>KeysEvent.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Works\KeysEvent.c</FilePath>
+            </File>
+            <File>
+              <FileName>PageManage.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Works\PageManage.c</FilePath>
+            </File>
+            <File>
+              <FileName>PageManage.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Works\PageManage.h</FilePath>
             </File>
           </Files>
         </Group>
