@@ -5,12 +5,14 @@
 #include "task.h"
 #include "SH_gpio.h"
 #include "Works.h"
+#include "KeysEvent.h"
 
 int main(void)
 {
 	//SystemClock_Config_HSI();
 	LED_HW_Init();
 	Works_Init();
+	Keys_Config();
 	vTaskStartScheduler();
 	while(1) {
 		

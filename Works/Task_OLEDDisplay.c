@@ -1,4 +1,4 @@
-#include "Works.h"
+#include "PageManage.h"
 OLED_Driver* OLED1;
 extern I2C_DriverHandle* I2C_Driver1;
 void OLED_SendBuf(uint8_t ctrl, const uint8_t* data, const uint16_t len){
@@ -27,28 +27,30 @@ void Task_OLEDDisplay_Fuc(void* pvParameters){
                          NULL,
 						OLED_IsBusy_Buf);
 	OLED_Init(OLED1);
-	static uint32_t t = 0;
-	static uint32_t k = 0;
-	static uint32_t time = 0;
-	static QMI8658_RawData data;
-	OLED_ShowNum(OLED1,0,0,t/1000,5);
+	Page_Init_t();
+//	static uint32_t t = 0;
+//	static uint32_t k = 0;
+//	static uint32_t time = 0;
+//	static QMI8658_RawData data;
+//	OLED_ShowNum(OLED1,0,0,t/1000,5);
 	//OLED_ShowNum(OLED1,1,0,0,5);
 	//OLED_ShowNum(OLED1,2,0,0,10);
 	while(1){
-		xQueueReceive(Queue_IMUData,&data,0);
+//		xQueueReceive(Queue_IMUData,&data,0);
 //		data = IMU1->data;
 //		Queue_Out(&Queue_IMUData,&data);
-		t = pdTICKS_TO_MS(xTaskGetTickCount());
-		OLED_ShowNum(OLED1,0,0,t/1000,5);
+//		t = pdTICKS_TO_MS(xTaskGetTickCount());
+//		OLED_ShowNum(OLED1,0,0,t/1000,5);
 //		time++;
 //		OLED_ShowNum(OLED1,1,0,time,5);
-		OLED_ShowNum(OLED1,1,0,data.ax,5);
-		OLED_ShowNum(OLED1,2,0,data.ay,5);
-		OLED_ShowNum(OLED1,3,0,data.az,5);
-		OLED_ShowNum(OLED1,1,9,data.gx,5);
-		OLED_ShowNum(OLED1,2,9,data.gy,5);
-		OLED_ShowNum(OLED1,3,9,data.gz,5);
-		OLED_Refresh(OLED1);
+//		OLED_ShowSignedNum(OLED1,1,0,(int16_t)data.ax,5);
+//		OLED_ShowSignedNum(OLED1,2,0,(int16_t)data.ay,5);
+//		OLED_ShowSignedNum(OLED1,3,0,(int16_t)data.az,5);
+//		OLED_ShowSignedNum(OLED1,1,10,(int16_t)data.gx,5);
+//		OLED_ShowSignedNum(OLED1,2,10,(int16_t)data.gy,5);
+//		OLED_ShowSignedNum(OLED1,3,10,(int16_t)data.gz,5);
+//		OLED_Refresh(OLED1);
+		PageRefresh();
 		vTaskDelay(pdMS_TO_TICKS(20));
 	}
 }

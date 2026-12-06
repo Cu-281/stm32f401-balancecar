@@ -8,9 +8,9 @@
 //引脚中断动作枚举与宏推算
 typedef enum {
     EDGE_DISABLE  = 0,
-    EDGE_RISE     = 1,
-    EDGE_FALL     = 2,
-    EDGE_RISE_FALL
+    EDGE_RISE     = EXTI_Trigger_Rising,
+    EDGE_FALL     = EXTI_Trigger_Falling,
+    EDGE_RISE_FALL = EXTI_Trigger_Rising_Falling
 } Pin_Interrupt_mode;
 
 typedef enum {

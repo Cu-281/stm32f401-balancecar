@@ -8,6 +8,7 @@
 #include "EXTI_Manager.h"
 #include <stdlib.h>
 #include <stdbool.h>
+#include "key_RecommandHWConfig.h"
 
 #ifndef MAX_KEY_NUM
 #define MAX_KEY_NUM 16   // 最大支持16个独立按键（每个EXTI线一个）
@@ -33,8 +34,7 @@ typedef Pin_Interrupt_mode Key_INT_mode;  // EDGE_RISE, EDGE_FALL, EDGE_RISE_FAL
  * @param status         true=使能中断, false=禁用
  * @return true=成功, false=失败（引脚冲突或参数错误）
  */
-bool Key_Init(Key_Handle* key, SH_GPIO_Port* port, uint16_t pinmask,
-              key_callback callback_fac, Key_INT_mode mode, bool status);
+bool Key_Init(Key_Handle* key,key_callback callback_fac, bool status);
 
 /**
  * @brief 使能按键中断（设置EXTI_IMR）

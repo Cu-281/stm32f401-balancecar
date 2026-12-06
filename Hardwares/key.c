@@ -6,9 +6,10 @@ static Key_Handle* g_exti_handlers[16] = {NULL};
 // 使能状态掩码（维护本地副本，便于快速查询）
 static uint16_t g_enabled_mask = 0;
 
-bool Key_Init(Key_Handle* key, SH_GPIO_Port* port, uint16_t pinmask,
-              key_callback callback_fac, Key_INT_mode mode, bool status)
+bool Key_Init(Key_Handle* key,key_callback callback_fac, bool status)
 {
+	uint32_t pinmask = key->pinmask;
+	SH_GPIO_Port* port = key->port;
     if (!key || !port || !pinmask) return false;
 
     // 1. 确保pinmask只有一个bit
@@ -38,83 +39,83 @@ bool Key_Init(Key_Handle* key, SH_GPIO_Port* port, uint16_t pinmask,
     }
 
     // 3. 使能GPIO时钟
-    SH_Enable_Clock_GPIO(port);
+//    SH_Enable_Clock_GPIO(port);
 
-    // 4. 配置GPIO为输入，上拉
-    GPIO_InitTypeDef GPIO_InitStruct = {
-        .GPIO_Mode  = GPIO_Mode_IN,
-        .GPIO_OType = GPIO_OType_PP,    // 输入模式下无效
-        .GPIO_Pin   = pinmask,
-        .GPIO_PuPd  = GPIO_PuPd_UP,
-        .GPIO_Speed = GPIO_Speed_50MHz
-    };
-    GPIO_Init(port, &GPIO_InitStruct);
+//    // 4. 配置GPIO为输入，上拉
+//    GPIO_InitTypeDef GPIO_InitStruct = {
+//        .GPIO_Mode  = GPIO_Mode_IN,
+//        .GPIO_OType = GPIO_OType_PP,    // 输入模式下无效
+//        .GPIO_Pin   = pinmask,
+//        .GPIO_PuPd  = GPIO_PuPd_UP,
+//        .GPIO_Speed = GPIO_Speed_50MHz
+//    };
+//    GPIO_Init(port, &GPIO_InitStruct);
 
-    // 5. 使能SYSCFG时钟
-    RCC_APB2PeriphClockCmd(RCC_APB2Periph_SYSCFG, ENABLE);
+//    // 5. 使能SYSCFG时钟
+//    RCC_APB2PeriphClockCmd(RCC_APB2Periph_SYSCFG, ENABLE);
 
-    // 6. 映射EXTI线到GPIO端口
-    uint8_t port_source = 0;
-    if      (port == GPIOA) port_source = EXTI_PortSourceGPIOA;
-    else if (port == GPIOB) port_source = EXTI_PortSourceGPIOB;
-    else if (port == GPIOC) port_source = EXTI_PortSourceGPIOC;
-    else if (port == GPIOD) port_source = EXTI_PortSourceGPIOD;
-    else if (port == GPIOE) port_source = EXTI_PortSourceGPIOE;
-    else if (port == GPIOF) port_source = EXTI_PortSourceGPIOF;
-    else if (port == GPIOG) port_source = EXTI_PortSourceGPIOG;
-    else if (port == GPIOH) port_source = EXTI_PortSourceGPIOH;
-    else if (port == GPIOI) port_source = EXTI_PortSourceGPIOI;
-    else {
-        Free_Pin(portindex, pinnum);   // 释放引脚
-        return false;
-    }
-    SYSCFG_EXTILineConfig(port_source, pinnum);
+//    // 6. 映射EXTI线到GPIO端口
+//    uint8_t port_source = 0;
+//    if      (port == GPIOA) port_source = EXTI_PortSourceGPIOA;
+//    else if (port == GPIOB) port_source = EXTI_PortSourceGPIOB;
+//    else if (port == GPIOC) port_source = EXTI_PortSourceGPIOC;
+//    else if (port == GPIOD) port_source = EXTI_PortSourceGPIOD;
+//    else if (port == GPIOE) port_source = EXTI_PortSourceGPIOE;
+//    else if (port == GPIOF) port_source = EXTI_PortSourceGPIOF;
+//    else if (port == GPIOG) port_source = EXTI_PortSourceGPIOG;
+//    else if (port == GPIOH) port_source = EXTI_PortSourceGPIOH;
+//    else if (port == GPIOI) port_source = EXTI_PortSourceGPIOI;
+//    else {
+//        Free_Pin(portindex, pinnum);   // 释放引脚
+//        return false;
+//    }
+//    SYSCFG_EXTILineConfig(port_source, pinnum);
 
-    // 7. 配置EXTI触发边沿（默认禁用）
-    EXTI_InitTypeDef exti = {
-        .EXTI_Line    = pinmask,
-        .EXTI_Mode    = EXTI_Mode_Interrupt,
-        .EXTI_Trigger = EXTI_Trigger_Rising,
-        .EXTI_LineCmd = DISABLE
-    };
-    switch (mode) {
-        case EDGE_RISE:      exti.EXTI_Trigger = EXTI_Trigger_Rising; break;
-        case EDGE_FALL:      exti.EXTI_Trigger = EXTI_Trigger_Falling; break;
-        case EDGE_RISE_FALL: exti.EXTI_Trigger = EXTI_Trigger_Rising_Falling; break;
-        default:
-            Free_Pin(portindex, pinnum);
-            return false;
-    }
-    EXTI_Init(&exti);
+//    // 7. 配置EXTI触发边沿（默认禁用）
+//    EXTI_InitTypeDef exti = {
+//        .EXTI_Line    = pinmask,
+//        .EXTI_Mode    = EXTI_Mode_Interrupt,
+//        .EXTI_Trigger = EXTI_Trigger_Rising,
+//        .EXTI_LineCmd = DISABLE
+//    };
+//    switch (mode) {
+//        case EDGE_RISE:      exti.EXTI_Trigger = EXTI_Trigger_Rising; break;
+//        case EDGE_FALL:      exti.EXTI_Trigger = EXTI_Trigger_Falling; break;
+//        case EDGE_RISE_FALL: exti.EXTI_Trigger = EXTI_Trigger_Rising_Falling; break;
+//        default:
+//            Free_Pin(portindex, pinnum);
+//            return false;
+//    }
+//    EXTI_Init(&exti);
 
-    // 8. 确定中断向量号
-    IRQn_Type irqn;
-    if      (pinnum == 0)  irqn = EXTI0_IRQn;
-    else if (pinnum == 1)  irqn = EXTI1_IRQn;
-    else if (pinnum == 2)  irqn = EXTI2_IRQn;
-    else if (pinnum == 3)  irqn = EXTI3_IRQn;
-    else if (pinnum == 4)  irqn = EXTI4_IRQn;
-    else if (pinnum <= 9)  irqn = EXTI9_5_IRQn;
-    else if (pinnum <= 15) irqn = EXTI15_10_IRQn;
-    else {
-        Free_Pin(portindex, pinnum);
-        return false;
-    }
+//    // 8. 确定中断向量号
+//    IRQn_Type irqn;
+//    if      (pinnum == 0)  irqn = EXTI0_IRQn;
+//    else if (pinnum == 1)  irqn = EXTI1_IRQn;
+//    else if (pinnum == 2)  irqn = EXTI2_IRQn;
+//    else if (pinnum == 3)  irqn = EXTI3_IRQn;
+//    else if (pinnum == 4)  irqn = EXTI4_IRQn;
+//    else if (pinnum <= 9)  irqn = EXTI9_5_IRQn;
+//    else if (pinnum <= 15) irqn = EXTI15_10_IRQn;
+//    else {
+//        Free_Pin(portindex, pinnum);
+//        return false;
+//    }
 
-    // 9. 配置NVIC
-    NVIC_InitTypeDef nvic = {
-        .NVIC_IRQChannel                   = irqn,
-        .NVIC_IRQChannelPreemptionPriority = 2,
-        .NVIC_IRQChannelSubPriority        = 2,
-        .NVIC_IRQChannelCmd                = ENABLE
-    };
-    NVIC_Init(&nvic);
+//    // 9. 配置NVIC
+//    NVIC_InitTypeDef nvic = {
+//        .NVIC_IRQChannel                   = irqn,
+//        .NVIC_IRQChannelPreemptionPriority = 2,
+//        .NVIC_IRQChannelSubPriority        = 2,
+//        .NVIC_IRQChannelCmd                = ENABLE
+//    };
+//    NVIC_Init(&nvic);
 
     // 10. 保存到结构体
     key->port        = port;
     key->pinmask     = pinmask;
     key->callback_fac = callback_fac;
-
+	
     /* MODIFIED: 先注册到EXTI_list，成功后再保存到g_exti_handlers */
     if (!EXTI_Line_Register((uint32_t)pinmask, HW_TYPE_KEY, port, Key_INT_Handler)) {
         Free_Pin(portindex, pinnum);   // 释放引脚
