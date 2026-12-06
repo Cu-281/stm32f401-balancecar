@@ -214,14 +214,15 @@ bool I2C_WriteFrame(I2C_DriverHandle* I2Ch,uint8_t addr,DataFrame_t Frame){
 	f.des = WRITE_REQUEST;
 	f.n = 0;
 	f.pos = 0;
+	uint32_t primask = __get_PRIMASK();
 	__disable_irq();
 	bool ok = Queue_Add(&(I2Ch->TX_FrameQueue),&f);
 	if(!ok){
-		__enable_irq();
+		__set_PRIMASK(primask);
 		return false;
 	}else{
 		I2C_PushStep(I2Ch);
-		__enable_irq();
+		__set_PRIMASK(primask);
 		return true;
 	}
 }
@@ -242,14 +243,15 @@ bool I2C_WriteDatas(I2C_DriverHandle* I2Ch,uint8_t addr,uint8_t* Data,uint8_t le
 	f.des = WRITE_REQUEST;
 	f.n = 0;
 	f.pos = 0;
+	uint32_t primask = __get_PRIMASK();
 	__disable_irq();
 	bool ok = Queue_Add(&(I2Ch->TX_FrameQueue),&f);
 	if(!ok){
-		__enable_irq();
+		__set_PRIMASK(primask);
 		return false;
 	}else{
 		I2C_PushStep(I2Ch);
-		__enable_irq();
+		__set_PRIMASK(primask);
 		return true;
 	}
 }
@@ -265,18 +267,19 @@ bool I2C_Read(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* Handle,uint8_t*
 	f.n = (len > 0) ? len : 0;
 	f.pos = 0;
 	bool ok = false;
+	uint32_t primask = __get_PRIMASK();
 	__disable_irq();
 	if(len > 0){ok = DataFrame_SetData(&(f.base),reg_addr,0,len);}
 	else{ok = true;}
 	if(!ok){
-		__enable_irq();
+		__set_PRIMASK(primask);
 		return false;
 	}
 	ok = Queue_Add(&(I2Ch->TX_FrameQueue),&f);
 	if(ok){
 		I2C_PushStep(I2Ch);
 	}
-	__enable_irq();	
+	__set_PRIMASK(primask);
 	return ok;
 }
 
@@ -297,6 +300,21 @@ bool I2C_RX_NextFrame_Valid(I2C_DriverHandle* I2Ch,I2C_Frame* next){
 	if(!Queue_Check(&(I2Ch->RX_FrameQueue),next,0)){return false;}
 	if(next->des != READED_DATA || !(next->base.valid)){return false;}
 	return true;
+}
+
+/*检查RX里下一帧的来源地址*/
+bool I2C_RX_CheckNextComeFrom(I2C_DriverHandle* I2Ch,uint8_t* out){
+	I2C_Frame f;
+	if(!I2C_RX_NextFrame_Valid(I2Ch,&f)){return false;}
+	*out = f.addr;
+	return true;
+}
+
+/*尝试从队列里取出对应地址的帧（查一个帧，不对就返回）*/
+bool I2C_RX_GetFrameFromAddr(I2C_DriverHandle* I2Ch,I2C_Frame* out,uint8_t addr){
+	if(!I2C_RX_NextFrame_Valid(I2Ch,out)){return false;}
+	if(out->addr != addr){return false;}
+	return Queue_Out(&(I2Ch->RX_FrameQueue),out);
 }
 
 bool I2C_IsBUSY(I2C_DriverHandle* I2Ch){

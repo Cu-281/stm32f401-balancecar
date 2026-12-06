@@ -2,6 +2,7 @@
 #define __I2C_DRIVER_H
 #include "SH_i2c.h"
 #include "DataFrame.h"
+#include "I2C_RecommandHWConfig.h"
 
 #define I2C_NUM 3
 
@@ -112,6 +113,12 @@ bool I2C_TX_NextFrame_Valid(I2C_DriverHandle* I2Ch,I2C_Frame* next);
 /*检查RX里下一帧的有效性，RX空也返回false（外部提供用于检查的内存来节省栈内存，结束时外部内存里是下一帧的拷贝，帧未出队），不校验地址存在性*/
 bool I2C_RX_NextFrame_Valid(I2C_DriverHandle* I2Ch,I2C_Frame* next);
 
+/*检查RX里下一帧的来源地址*/
+bool I2C_RX_CheckNextComeFrom(I2C_DriverHandle* I2Ch,uint8_t* out);
+
+/*尝试从队列里取出对应地址的帧（查一个帧，不对就返回）*/
+bool I2C_RX_GetFrameFromAddr(I2C_DriverHandle* I2Ch,I2C_Frame* out,uint8_t addr);
+
 bool I2C_IsBUSY(I2C_DriverHandle* I2Ch);
 
 bool I2C_TXFull(I2C_DriverHandle* I2Ch);
@@ -126,7 +133,7 @@ bool I2C_WriteFrameBlocking(I2C_DriverHandle* I2Ch, uint8_t addr, DataFrame_t Fr
 /* 阻塞式写一段原始字节流（内部组帧后阻塞发送） */
 bool I2C_WriteDatasBlocking(I2C_DriverHandle* I2Ch, uint8_t addr, uint8_t* Data, uint8_t len, uint32_t timeout_tick);
 
-/*阻塞式读取并直接返回一字节*/
+/*阻塞式读取并直接返回一帧*/
 bool I2C_ReadDataBlocking(I2C_DriverHandle* I2Ch,uint8_t addr,FrameHandle_t* out,uint8_t* reg_addr,uint8_t len, uint32_t timeout_tick);
 
 #endif
