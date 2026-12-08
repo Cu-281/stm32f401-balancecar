@@ -54,13 +54,13 @@ typedef bool (*QMI8658_CB_IsBusy)(void);
 
 /* ================= 原始数据（结构体，每个 uint16_t 命名一个成员） ================= */
 typedef struct {
-    uint16_t ax;   /* 加速度计 X 原始值 */
-    uint16_t ay;   /* 加速度计 Y 原始值 */
-    uint16_t az;   /* 加速度计 Z 原始值 */
-    uint16_t gx;   /* 陀螺仪 X 原始值 */
-    uint16_t gy;   /* 陀螺仪 Y 原始值 */
-    uint16_t gz;   /* 陀螺仪 Z 原始值 */
-    uint16_t temp; /* 温度原始值（可选，默认不读） */
+    int16_t ax;   /* 加速度计 X 原始值 */
+    int16_t ay;   /* 加速度计 Y 原始值 */
+    int16_t az;   /* 加速度计 Z 原始值 */
+    int16_t gx;   /* 陀螺仪 X 原始值 */
+    int16_t gy;   /* 陀螺仪 Y 原始值 */
+    int16_t gz;   /* 陀螺仪 Z 原始值 */
+    int16_t temp; /* 温度原始值（可选，默认不读） */
 } QMI8658_RawData;
 
 /* ================= 实例结构 ================= */

@@ -1,7 +1,9 @@
 #include "Works.h"
 #include "queue.h"
+#define IIRA 0.01f
 extern I2C_DriverHandle* I2C_Driver1;
 QMI8658_Driver* IMU1;
+QMI8658_RawData data;
 void QMI8658_WriteReg(uint8_t dev_addr, const uint8_t* data, uint16_t len){
 	if(len >= MAX_DATANUM){return;}
 	FrameHandle_t h = {
@@ -51,6 +53,12 @@ void Task_QMI8658Read_Fuc(void* pvParameters){
                                QMI8658_ReadRegs,
                                QMI8658_Poll,
                                NULL);
+	data.ax = 0;
+	data.ay = 0;
+	data.az = 0;
+	data.gx = 0;
+	data.gy = 0;
+	data.gz = 0;
 	QMI8658_Init(IMU1);
 	while(1){
 		if(I2C_TXFull(I2C_Driver1)){vTaskDelay(pdMS_TO_TICKS(2));}
@@ -60,8 +68,17 @@ void Task_QMI8658Read_Fuc(void* pvParameters){
 		if(!QMI8658_SamplePoll(IMU1)){
 			vTaskDelay(pdMS_TO_TICKS(2));
 		}
+		if(IMU1->ready){
+			data.ax = (int16_t)((1 - IIRA) * (int16_t)data.ax) + (IIRA * (int16_t)(IMU1->data.ax));
+			data.ay = (int16_t)((1 - IIRA) * (int16_t)data.ay) + (IIRA * (int16_t)(IMU1->data.ay));
+			data.az = (int16_t)((1 - IIRA) * (int16_t)data.az) + (IIRA * (int16_t)(IMU1->data.az));
+			data.gx = (int16_t)((1 - IIRA) * (int16_t)data.gx) + (IIRA * (int16_t)(IMU1->data.gx));
+			data.gy = (int16_t)((1 - IIRA) * (int16_t)data.gy) + (IIRA * (int16_t)(IMU1->data.gy));
+			data.gz = (int16_t)((1 - IIRA) * (int16_t)data.gz) + (IIRA * (int16_t)(IMU1->data.gz));
+			xQueueOverwrite(Queue_IMUData,&(data));
+		}
 //		Queue_Add(&Queue_IMUData,&(IMU1->data.ax));
-		xQueueOverwrite(Queue_IMUData,&(IMU1->data));
+		
 		vTaskDelay(pdMS_TO_TICKS(2));
 	}
 }

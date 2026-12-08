@@ -124,12 +124,12 @@ bool QMI8658_SamplePoll(QMI8658_Driver* pDrv)
 
     /* 校验：简单起见校验长度由 poll 保证，这里做一次合理性校验（可扩展） */
     /* 解析：QMI8658 数据为小端，低字节在前 */
-    pDrv->data.ax = (uint16_t)((pDrv->rxbuf[1] << 8) | pDrv->rxbuf[0]);
-    pDrv->data.ay = (uint16_t)((pDrv->rxbuf[3] << 8) | pDrv->rxbuf[2]);
-    pDrv->data.az = (uint16_t)((pDrv->rxbuf[5] << 8) | pDrv->rxbuf[4]);
-    pDrv->data.gx = (uint16_t)((pDrv->rxbuf[7] << 8) | pDrv->rxbuf[6]);
-    pDrv->data.gy = (uint16_t)((pDrv->rxbuf[9] << 8) | pDrv->rxbuf[8]);
-    pDrv->data.gz = (uint16_t)((pDrv->rxbuf[11] << 8) | pDrv->rxbuf[10]);
+    pDrv->data.ax = (int16_t)((pDrv->rxbuf[1] << 8) | pDrv->rxbuf[0]);
+    pDrv->data.ay = (int16_t)((pDrv->rxbuf[3] << 8) | pDrv->rxbuf[2]);
+    pDrv->data.az = (int16_t)((pDrv->rxbuf[5] << 8) | pDrv->rxbuf[4]);
+    pDrv->data.gx = (int16_t)((pDrv->rxbuf[7] << 8) | pDrv->rxbuf[6]);
+    pDrv->data.gy = (int16_t)((pDrv->rxbuf[9] << 8) | pDrv->rxbuf[8]);
+    pDrv->data.gz = (int16_t)((pDrv->rxbuf[11] << 8) | pDrv->rxbuf[10]);
 
     /* 置数据状态为已准备 */
     pDrv->ready = true;
