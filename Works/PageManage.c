@@ -10,7 +10,7 @@ static uint32_t t = 0;
 
 void Page1_Init(void){
 	OLED_Clear(OLED1);
-	OLED_ShowNum(OLED1,0,0,t/1000,6);
+	OLED_ShowNum(OLED1,0,0,t/1000,5);
 	OLED_ShowNum(OLED1,0,14,1,2);
 	OLED_ShowString(OLED1,1,0,"ax:");
 	OLED_ShowString(OLED1,2,0,"ay:");

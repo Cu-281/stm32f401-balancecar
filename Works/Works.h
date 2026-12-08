@@ -9,6 +9,7 @@
 #include "OLED.h"
 #include "QMI8658.h"
 #include "manager.h"
+#include "Soft_WWDG.h"
 extern TaskHandle_t LED_light;
 extern TaskHandle_t Task_ctrl;
 extern TaskHandle_t Task_OLEDDisplay;
@@ -31,4 +32,7 @@ void Task_I2CPushStep_Fuc(void* pvParameters);//改中断了
 void Task_QMI8658Read_Fuc(void* pvParameters);
 
 //按键比较特殊，没有独立任务，所有逻辑中断内完成
+
+//软件看门狗轮询
+void Task_SoftDogs_Fuc(void* pvParameters);
 #endif
