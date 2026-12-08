@@ -2,6 +2,7 @@
 #define __motor_h
 #include "stm32f4xx.h"                  // Device header
 #include <stdlib.h>
+#include "motor_RecommandHWConfig.h"
 
 #ifndef MAX_MOTOR_NUM
 #define MAX_MOTOR_NUM 2

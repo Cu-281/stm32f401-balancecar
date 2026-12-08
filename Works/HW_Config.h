@@ -7,23 +7,34 @@
 #include "SH_tim.h"
 #include "I2C_Driver.h"
 #include "key.h"
+#include "motor.h"
 //电机1
-#define MOTOR1_IN1
-#define MOTOR1_IN2
-#define MOTOR1_PWMA
-#define MOTOR1_TIMx
-#define MOTOR1_TIMx_CHx
-#define MOTOR1_TIMx_ARR
-#define MOTOR1_TIMx_PSC
+#define MOTOR1_IN1								GPIO_Pin_10
+#define MOTOR1_IN1PORT							GPIOA
+#define MOTOR1_IN2								GPIO_Pin_11
+#define MOTOR1_IN2PORT							GPIOA
+#define MOTOR1_PWMA								GPIO_Pin_8
+#define MOTOR1_PWMAPORT							GPIOA
+#define MOTOR1_PWMBPINSOURCE					GPIO_PinSource8
+#define MOTOR1_PWMB_AF							GPIO_AF_TIM1
+#define MOTOR1_TIMx								TIM1
+#define MOTOR1_TIMx_CHx							TIM_CHANNEL_1
+#define MOTOR1_TIMx_ARR							999
+#define MOTOR1_TIMx_PSC							83
 
 //电机2
-#define MOTOR2_IN1
-#define MOTOR2_IN2
-#define MOTOR2_PWMB
-#define MOTOR2_TIMx
-#define MOTOR2_TIMx_CHx
-#define MOTOR2_TIMx_ARR
-#define MOTOR2_TIMx_PSC
+#define MOTOR2_IN1								GPIO_Pin_4
+#define MOTOR2_IN1PORT							GPIOB
+#define MOTOR2_IN2								GPIO_Pin_5
+#define MOTOR2_IN2PORT							GPIOB
+#define MOTOR2_PWMB								GPIO_Pin_9
+#define MOTOR2_PWMBPORT							GPIOA
+#define MOTOR2_PWMBPINSOURCE					GPIO_PinSource9
+#define MOTOR2_PWMB_AF							GPIO_AF_TIM1
+#define MOTOR2_TIMx								TIM1
+#define MOTOR2_TIMx_CHx							TIM_CHANNEL_2
+#define MOTOR2_TIMx_ARR							999
+#define MOTOR2_TIMx_PSC							83
 
 //编码器1
 #define ENCODER1_TIMx
@@ -73,15 +84,26 @@
 #define KEY1_PORT								GPIOC
 #define KEY1_PIN								GPIO_Pin_15
 #define KEY1_LINE								EXTI_Line15
+#define KEY1_PORT_SOURCE						EXTI_PortSourceGPIOC
+#define KEY1_PIN_SOURCE							EXTI_PinSource15
+
 #define KEY2_PORT								GPIOB
 #define KEY2_PIN								GPIO_Pin_8
 #define KEY2_LINE								EXTI_Line8
+#define KEY2_PORT_SOURCE						EXTI_PortSourceGPIOB
+#define KEY2_PIN_SOURCE							EXTI_PinSource8
+
 #define KEY3_PORT								GPIOA
 #define KEY3_PIN								GPIO_Pin_6
 #define KEY3_LINE								EXTI_Line6
+#define KEY3_PORT_SOURCE						EXTI_PortSourceGPIOA
+#define KEY3_PIN_SOURCE							EXTI_PinSource6
+
 #define KEY4_PORT								GPIOB
 #define KEY4_PIN								GPIO_Pin_2
 #define KEY4_LINE								EXTI_Line2
+#define KEY4_PORT_SOURCE						EXTI_PortSourceGPIOB
+#define KEY4_PIN_SOURCE							EXTI_PinSource2
 
 void HW_Init(void);
 

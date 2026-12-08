@@ -19,8 +19,8 @@ static inline void Motor_RecommandPWMIOConfig(GPIO_InitTypeDef* GPIO_Init_Struct
 static inline void Motor_RecommandTimeBaseConfig(TIM_TimeBaseInitTypeDef* TIM_TimeBaseInitStruct){
 	TIM_TimeBaseInitStruct->TIM_ClockDivision = TIM_CKD_DIV1;
 	TIM_TimeBaseInitStruct->TIM_CounterMode = TIM_CounterMode_Up;
-	TIM_TimeBaseInitStruct->TIM_Period = 83;
-	TIM_TimeBaseInitStruct->TIM_Prescaler = 999;
+	TIM_TimeBaseInitStruct->TIM_Period = 999;
+	TIM_TimeBaseInitStruct->TIM_Prescaler = 83;
 }
 
 static inline void Motor_RecommandOCConfig(TIM_OCInitTypeDef* TIM_OCInitStruct){

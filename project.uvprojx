@@ -339,7 +339,7 @@
             <v6Rtti>0</v6Rtti>
             <VariousControls>
               <MiscControls></MiscControls>
-              <Define>STM32F401xx,USE_STDPERIPH_DRIVER</Define>
+              <Define>STM32F401xx,USE_STDPERIPH_DRIVER,ARM_MATH_CM4</Define>
               <Undefine></Undefine>
               <IncludePath>.\User;.\Start;..\Public\public_lib\CMSIS;..\Public\public_lib\Libray;..\Public\public_lib\CMSIS;..\Public\public_lib\Libray\inc;..\Public\public_lib\Libray\src;..\Public\FreeRTOS\heap;..\Public\FreeRTOS\inc;..\Public\FreeRTOS\port;..\Public\FreeRTOS\src;..\Public\Managers;..\Public\self_HAL\inc;..\Public\Software_Algorithms\inc;..\Public\self_HAL\commons;.\Works;C:\Program Files\Git\bin;.\Hardwares;.\User</IncludePath>
             </VariousControls>
@@ -424,6 +424,11 @@
               <FileName>startup_stm32f401xx.s</FileName>
               <FileType>2</FileType>
               <FilePath>..\Public\public_lib\CMSIS\startups\startup_stm32f401xx.s</FilePath>
+            </File>
+            <File>
+              <FileName>arm_math.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Public\public_lib\CMSIS\arm_math.h</FilePath>
             </File>
           </Files>
         </Group>
@@ -1241,11 +1246,6 @@
           <GroupName>Works</GroupName>
           <Files>
             <File>
-              <FileName>LED_Breath.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Works\LED_Breath.c</FilePath>
-            </File>
-            <File>
               <FileName>Task_ctrl.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Works\Task_ctrl.c</FilePath>
@@ -1406,6 +1406,11 @@
               <FileName>PageManage.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Works\PageManage.h</FilePath>
+            </File>
+            <File>
+              <FileName>Task_SoftDogs.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Works\Task_SoftDogs.c</FilePath>
             </File>
           </Files>
         </Group>

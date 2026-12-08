@@ -10,7 +10,6 @@
 int main(void)
 {
 	//SystemClock_Config_HSI();
-	LED_HW_Init();
 	Works_Init();
 	Keys_Config();
 	vTaskStartScheduler();

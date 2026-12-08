@@ -4,6 +4,11 @@ static inline void HW_Clock_Init(void){
 	SH_Enable_Clock_GPIO(I2Cx_GPIO);   // 开 GPIOB 时钟
     SH_Enable_Clock_I2C(I2Cx);         // 开 I2C1 时钟
 	SH_Enable_Clock_GPIO(KEY1_PORT);   // KEY1端口时钟
+	SH_Enable_Clock_GPIO(KEY2_PORT);   // KEY2端口时钟
+	SH_Enable_Clock_GPIO(MOTOR2_IN1PORT);
+	SH_Enable_Clock_GPIO(MOTOR2_IN2PORT);
+	SH_Enable_Clock_GPIO(MOTOR2_PWMBPORT);
+	SH_Enable_Clock_TIM(MOTOR2_TIMx);
 	RCC_APB2PeriphClockCmd(RCC_APB2Periph_SYSCFG, ENABLE);//EXTI时钟
 }
 
@@ -22,6 +27,37 @@ static inline void HW_GPIO_Init(void){
 	GPIO.GPIO_Pin = KEY1_PIN;
 	Key_RecommandGPIOConfig(&GPIO);
 	GPIO_Init(KEY1_PORT,&GPIO);
+	
+	GPIO.GPIO_Pin = KEY2_PIN;
+	Key_RecommandGPIOConfig(&GPIO);
+	GPIO_Init(KEY2_PORT,&GPIO);	
+//	电机引脚
+	GPIO.GPIO_Pin = MOTOR2_IN1;
+	Motor_RecommandINIOConfig(&GPIO);
+	GPIO_Init(MOTOR2_IN1PORT,&GPIO);
+	
+	GPIO.GPIO_Pin = MOTOR2_IN2;
+	Motor_RecommandINIOConfig(&GPIO);
+	GPIO_Init(MOTOR2_IN2PORT,&GPIO);
+	
+	GPIO.GPIO_Pin = MOTOR2_PWMB;
+	Motor_RecommandPWMIOConfig(&GPIO);
+	GPIO_Init(MOTOR2_PWMBPORT,&GPIO);
+	GPIO_PinAFConfig(MOTOR2_PWMBPORT, MOTOR2_PWMBPINSOURCE, MOTOR2_PWMB_AF);
+	
+}
+
+static inline void HW_TimeBase_Init(void){
+	TIM_TimeBaseInitTypeDef TimeBase;
+	Motor_RecommandTimeBaseConfig(&TimeBase);
+	TIM_TimeBaseInit(MOTOR2_TIMx,&TimeBase);
+}
+
+static inline void HW_TIM_OC_Init(void){
+	TIM_OCInitTypeDef OC2;
+	Motor_RecommandOCConfig(&OC2);
+	TIM_OC2Init(MOTOR2_TIMx,&OC2);
+
 }
 
 static inline void HW_EXTI_Init(void){
@@ -30,7 +66,12 @@ static inline void HW_EXTI_Init(void){
 	EXTI_Initer.EXTI_Line = KEY1_LINE;
 	Key_RecommandEXTIConfig(&EXTI_Initer);
 	EXTI_Init(&EXTI_Initer);
-	SYSCFG_EXTILineConfig(EXTI_PortSourceGPIOC, EXTI_PinSource15);
+	SYSCFG_EXTILineConfig(KEY1_PORT_SOURCE, KEY1_PIN_SOURCE);
+	
+	EXTI_Initer.EXTI_Line = KEY2_LINE;
+	Key_RecommandEXTIConfig(&EXTI_Initer);
+	EXTI_Init(&EXTI_Initer);
+	SYSCFG_EXTILineConfig(KEY2_PORT_SOURCE, KEY2_PIN_SOURCE);
 }
 
 I2C_DriverHandle* I2C_Driver1;
@@ -49,12 +90,12 @@ static inline void HW_I2C_Init(void){
 }
 
 static inline void HW_NVIC_Init(void){
-	NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2);
+	NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
 	NVIC_InitTypeDef NVIC_InitStruct;
 	NVIC_InitStruct.NVIC_IRQChannel = I2C1_ER_IRQn;
 	NVIC_InitStruct.NVIC_IRQChannelCmd = ENABLE;
-	NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority = 1;
-	NVIC_InitStruct.NVIC_IRQChannelSubPriority = 1;
+	NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority = 5;
+	NVIC_InitStruct.NVIC_IRQChannelSubPriority = 0;
 	NVIC_Init(&NVIC_InitStruct);
 	NVIC_EnableIRQ(I2C1_ER_IRQn);
 	
@@ -64,17 +105,28 @@ static inline void HW_NVIC_Init(void){
 	
 	NVIC_InitStruct.NVIC_IRQChannel = EXTI15_10_IRQn;
 	NVIC_InitStruct.NVIC_IRQChannelCmd = ENABLE;
-	NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority = 2;
-	NVIC_InitStruct.NVIC_IRQChannelSubPriority = 2;
+	NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority = 6;
+	NVIC_InitStruct.NVIC_IRQChannelSubPriority = 0;
 	NVIC_Init(&NVIC_InitStruct);
 	NVIC_EnableIRQ(EXTI15_10_IRQn);
+	
+	NVIC_InitStruct.NVIC_IRQChannel = EXTI9_5_IRQn;
+	NVIC_Init(&NVIC_InitStruct);
+	NVIC_EnableIRQ(EXTI9_5_IRQn);
 }
 
 void HW_Init(void){
 	HW_Clock_Init();
 	HW_GPIO_Init();
+	HW_TimeBase_Init();
+	HW_TIM_OC_Init();
 	HW_I2C_Init();
 	HW_EXTI_Init();
 	HW_NVIC_Init();
-	I2C_Cmd(I2Cx,ENABLE);
+	SH_I2C_Enable(I2Cx);
+	SH_TIM_Enable(MOTOR2_TIMx);
+	TIM_CtrlPWMOutputs(TIM1, ENABLE);
+	SH_GPIO_SetPins(MOTOR2_IN1PORT,MOTOR2_IN1);
+	SH_GPIO_ResetPins(MOTOR2_IN1PORT,MOTOR2_IN1);
+	TIM1->CCR2 = 500;
 }
