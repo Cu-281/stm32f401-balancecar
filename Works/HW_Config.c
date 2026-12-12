@@ -5,6 +5,9 @@ static inline void HW_Clock_Init(void){
     SH_Enable_Clock_I2C(I2Cx);         // 开 I2C1 时钟
 	SH_Enable_Clock_GPIO(KEY1_PORT);   // KEY1端口时钟
 	SH_Enable_Clock_GPIO(KEY2_PORT);   // KEY2端口时钟
+	SH_Enable_Clock_GPIO(MOTOR1_IN1PORT);
+	SH_Enable_Clock_GPIO(MOTOR1_IN2PORT);
+	SH_Enable_Clock_GPIO(MOTOR1_PWMAPORT);
 	SH_Enable_Clock_GPIO(MOTOR2_IN1PORT);
 	SH_Enable_Clock_GPIO(MOTOR2_IN2PORT);
 	SH_Enable_Clock_GPIO(MOTOR2_PWMBPORT);
@@ -32,6 +35,19 @@ static inline void HW_GPIO_Init(void){
 	Key_RecommandGPIOConfig(&GPIO);
 	GPIO_Init(KEY2_PORT,&GPIO);	
 //	电机引脚
+	GPIO.GPIO_Pin = MOTOR1_IN1;
+	Motor_RecommandINIOConfig(&GPIO);
+	GPIO_Init(MOTOR1_IN1PORT,&GPIO);
+	
+	GPIO.GPIO_Pin = MOTOR1_IN2;
+	Motor_RecommandINIOConfig(&GPIO);
+	GPIO_Init(MOTOR1_IN2PORT,&GPIO);
+	
+	GPIO.GPIO_Pin = MOTOR1_PWMA;
+	Motor_RecommandPWMIOConfig(&GPIO);
+	GPIO_Init(MOTOR2_PWMBPORT,&GPIO);
+	GPIO_PinAFConfig(MOTOR1_PWMAPORT, MOTOR1_PWMAPINSOURCE, MOTOR1_PWMA_AF);
+	
 	GPIO.GPIO_Pin = MOTOR2_IN1;
 	Motor_RecommandINIOConfig(&GPIO);
 	GPIO_Init(MOTOR2_IN1PORT,&GPIO);
@@ -48,16 +64,23 @@ static inline void HW_GPIO_Init(void){
 }
 
 static inline void HW_TimeBase_Init(void){
+//	电机时基
 	TIM_TimeBaseInitTypeDef TimeBase;
+	Motor_RecommandTimeBaseConfig(&TimeBase);
+	TIM_TimeBaseInit(MOTOR1_TIMx,&TimeBase);
+	
 	Motor_RecommandTimeBaseConfig(&TimeBase);
 	TIM_TimeBaseInit(MOTOR2_TIMx,&TimeBase);
 }
 
 static inline void HW_TIM_OC_Init(void){
-	TIM_OCInitTypeDef OC2;
-	Motor_RecommandOCConfig(&OC2);
-	TIM_OC2Init(MOTOR2_TIMx,&OC2);
-
+//	电机OC
+	TIM_OCInitTypeDef OC;
+	Motor_RecommandOCConfig(&OC);
+	TIM_OC1Init(MOTOR1_TIMx,&OC);
+	
+	Motor_RecommandOCConfig(&OC);
+	TIM_OC2Init(MOTOR2_TIMx,&OC);
 }
 
 static inline void HW_EXTI_Init(void){
@@ -124,9 +147,14 @@ void HW_Init(void){
 	HW_EXTI_Init();
 	HW_NVIC_Init();
 	SH_I2C_Enable(I2Cx);
+	SH_TIM_Enable(MOTOR1_TIMx);
 	SH_TIM_Enable(MOTOR2_TIMx);
-	TIM_CtrlPWMOutputs(TIM1, ENABLE);
-	SH_GPIO_SetPins(MOTOR2_IN1PORT,MOTOR2_IN1);
-	SH_GPIO_ResetPins(MOTOR2_IN1PORT,MOTOR2_IN1);
-	TIM1->CCR2 = 500;
+	SH_TIM_PWMEnable(MOTOR1_TIMx);
+	SH_TIM_PWMEnable(MOTOR2_TIMx);
+//	SH_GPIO_SetPins(MOTOR1_IN1PORT,MOTOR1_IN1);
+//	SH_GPIO_ResetPins(MOTOR1_IN2PORT,MOTOR1_IN2);
+//	SH_GPIO_SetPins(MOTOR2_IN1PORT,MOTOR2_IN1);
+//	SH_GPIO_ResetPins(MOTOR2_IN2PORT,MOTOR2_IN2);
+//	TIM1->CCR1 = 500;
+//	TIM1->CCR2 = 500;
 }
