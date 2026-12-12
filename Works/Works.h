@@ -15,6 +15,7 @@ extern TaskHandle_t Task_ctrl;
 extern TaskHandle_t Task_OLEDDisplay;
 //extern Queue_Typedef Queue_IMUData;
 extern QueueHandle_t Queue_IMUData;
+extern QueueHandle_t Queue_IMUZbData;
 
 void Works_Init(void);
 
@@ -35,4 +36,7 @@ void Task_QMI8658Read_Fuc(void* pvParameters);
 
 //软件看门狗轮询
 void Task_SoftDogs_Fuc(void* pvParameters);
+
+//电机控制任务
+void Task_MotorControl_Fuc(void* pvParameters);
 #endif

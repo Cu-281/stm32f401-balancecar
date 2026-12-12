@@ -9,11 +9,13 @@ TaskHandle_t Task_I2C_PushStep = NULL;
 TaskHandle_t Task_SoftDogs = NULL;
 
 QueueHandle_t Queue_IMUData;
+QueueHandle_t Queue_IMUZbData;
 uint16_t Queue_IMUData_Buf[4];
 void Works_Init(void)
 {
 	HW_Init();
 	Queue_IMUData = xQueueCreate(1,sizeof(QMI8658_RawData));
+	Queue_IMUZbData = xQueueCreate(1,sizeof(int16_t));
 	uint32_t f = 0;
 	f = xTaskCreate(Task_OLEDDisplay_Fuc,"OLED_Display",256,NULL,1,&OLED_Display);
 	while(f != pdPASS){}

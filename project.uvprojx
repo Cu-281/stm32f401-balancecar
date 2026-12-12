@@ -1151,6 +1151,11 @@
               <FilePath>.\Hardwares\key.h</FilePath>
             </File>
             <File>
+              <FileName>key_RecommandHWConfig.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardwares\key_RecommandHWConfig.h</FilePath>
+            </File>
+            <File>
               <FileName>INT_Handlers.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Hardwares\INT_Handlers.c</FilePath>
@@ -1191,6 +1196,31 @@
               <FilePath>.\Hardwares\motor.h</FilePath>
             </File>
             <File>
+              <FileName>motor_RecommandHWConfig.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardwares\motor_RecommandHWConfig.h</FilePath>
+            </File>
+            <File>
+              <FileName>motor_cl.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardwares\motor_cl.c</FilePath>
+            </File>
+            <File>
+              <FileName>motor_cl.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardwares\motor_cl.h</FilePath>
+            </File>
+            <File>
+              <FileName>motor_cl_parameter.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardwares\motor_cl_parameter.c</FilePath>
+            </File>
+            <File>
+              <FileName>motor_cl_parameter.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardwares\motor_cl_parameter.h</FilePath>
+            </File>
+            <File>
               <FileName>I2C_Driver.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Hardwares\I2C_Driver.c</FilePath>
@@ -1199,6 +1229,11 @@
               <FileName>I2C_Driver.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Hardwares\I2C_Driver.h</FilePath>
+            </File>
+            <File>
+              <FileName>I2C_RecommandHWConfig.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardwares\I2C_RecommandHWConfig.h</FilePath>
             </File>
             <File>
               <FileName>OLED.c</FileName>
@@ -1225,31 +1260,11 @@
               <FileType>5</FileType>
               <FilePath>.\Hardwares\QMI8658.h</FilePath>
             </File>
-            <File>
-              <FileName>I2C_RecommandHWConfig.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardwares\I2C_RecommandHWConfig.h</FilePath>
-            </File>
-            <File>
-              <FileName>key_RecommandHWConfig.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardwares\key_RecommandHWConfig.h</FilePath>
-            </File>
-            <File>
-              <FileName>motor_RecommandHWConfig.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardwares\motor_RecommandHWConfig.h</FilePath>
-            </File>
           </Files>
         </Group>
         <Group>
           <GroupName>Works</GroupName>
           <Files>
-            <File>
-              <FileName>Task_ctrl.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Works\Task_ctrl.c</FilePath>
-            </File>
             <File>
               <FileName>Works.c</FileName>
               <FileType>1</FileType>
@@ -1388,6 +1403,11 @@
               <FilePath>.\Works\Task_QMI8658Read.c</FilePath>
             </File>
             <File>
+              <FileName>Task_MotorControl.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Works\Task_MotorControl.c</FilePath>
+            </File>
+            <File>
               <FileName>KeysEvent.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Works\KeysEvent.h</FilePath>
@@ -1411,6 +1431,11 @@
               <FileName>Task_SoftDogs.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Works\Task_SoftDogs.c</FilePath>
+            </File>
+            <File>
+              <FileName>Task_ctrl.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Works\Task_ctrl.c</FilePath>
             </File>
           </Files>
         </Group>

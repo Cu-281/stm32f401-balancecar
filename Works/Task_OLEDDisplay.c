@@ -28,28 +28,7 @@ void Task_OLEDDisplay_Fuc(void* pvParameters){
 						OLED_IsBusy_Buf);
 	OLED_Init(OLED1);
 	Page_Init_t();
-//	static uint32_t t = 0;
-//	static uint32_t k = 0;
-//	static uint32_t time = 0;
-//	static QMI8658_RawData data;
-//	OLED_ShowNum(OLED1,0,0,t/1000,5);
-	//OLED_ShowNum(OLED1,1,0,0,5);
-	//OLED_ShowNum(OLED1,2,0,0,10);
 	while(1){
-//		xQueueReceive(Queue_IMUData,&data,0);
-//		data = IMU1->data;
-//		Queue_Out(&Queue_IMUData,&data);
-//		t = pdTICKS_TO_MS(xTaskGetTickCount());
-//		OLED_ShowNum(OLED1,0,0,t/1000,5);
-//		time++;
-//		OLED_ShowNum(OLED1,1,0,time,5);
-//		OLED_ShowSignedNum(OLED1,1,0,(int16_t)data.ax,5);
-//		OLED_ShowSignedNum(OLED1,2,0,(int16_t)data.ay,5);
-//		OLED_ShowSignedNum(OLED1,3,0,(int16_t)data.az,5);
-//		OLED_ShowSignedNum(OLED1,1,10,(int16_t)data.gx,5);
-//		OLED_ShowSignedNum(OLED1,2,10,(int16_t)data.gy,5);
-//		OLED_ShowSignedNum(OLED1,3,10,(int16_t)data.gz,5);
-//		OLED_Refresh(OLED1);
 		PageRefresh();
 		vTaskDelay(pdMS_TO_TICKS(20));
 	}
