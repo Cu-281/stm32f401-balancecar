@@ -28,6 +28,11 @@ struct I2C_DriverTypeDef{
 	Queue_Typedef TX_FrameQueue;
 	Queue_Typedef RX_FrameQueue;
 	
+	/*看门狗，用于监测通信超时*/
+	#ifdef I2C_USE_WWDG
+	SoftWWDG_Handle* I2C_WWDG;
+	#endif
+	
 	/*推进信号来源和当前是否需要开中断*/
 	I2C_SIGNAL_SOURCE signalsource;
 	bool needisr;
@@ -80,6 +85,9 @@ static void read_stop(I2C_DriverHandle* I2Ch);
 /*错误状态*/
 static void take_err(I2C_DriverHandle* I2Ch);
 
+/*看门狗超时直接进err*/
+static void i2c_wwdg_timeout(void* avg);
+
 static I2C_Action I2C_Actions[I2C_T_MAX][I2C_R_MAX] = {
 	/*I2C_R_START,I2C_R_WRITEADDR,I2C_R_WRITEDATA,I2C_R_RESTART,I2C_R_READDATA,I2C_R_STOP*/
 	{		empty,			empty,			empty,		empty,			empty,		empty},//设备空闲
@@ -110,7 +118,11 @@ static inline void next_dev_check(I2C_DriverHandle* I2Ch,I2C_Frame* next){//检�
 I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_ByteLen,//接收字节流缓冲，要求为字节流队列
 									I2C_Frame* TX_Frame_Arr,uint16_t TX_FrameLen,		//发送帧缓冲，帧缓冲类型要求为I2C_Frame
 										I2C_Frame* RX_Frame_Arr,uint16_t RX_FrameLen,	//接收帧缓冲，放从接收字节流里解析出的帧
-										I2C_InitTypeDef init,I2C_SIGNAL_SOURCE source)							//硬件初始状态，硬复位用
+										I2C_InitTypeDef init,I2C_SIGNAL_SOURCE source							//硬件初始状态，硬复位用
+										#ifdef I2C_USE_WWDG
+										,timebase_callback timebase
+										#endif
+									)
 {
 	I2C_DriverHandle* h = NULL;
     if(I2Cx == NULL || RX_ByteLen == 0 || TX_FrameLen == 0 || RX_FrameLen == 0 || I2C_nowidx >= I2C_NUM) {
@@ -139,6 +151,16 @@ I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_
     
     // 接收帧缓冲：使用通用接口，传入长度和元素大小
     Queue_Init(&(h->RX_FrameQueue), RX_Frame_Arr, RX_FrameLen, sizeof(I2C_Frame));
+	
+	// 看门狗初始化
+	#ifdef I2C_USE_WWDG
+	SoftWWDG_Config WWDG_Cfg;
+	WWDG_Cfg.timebase = timebase;
+	WWDG_Cfg.avg = (void*)h;
+	WWDG_Cfg.timeouttick = I2C_MAX_SOFTRESTNUM;
+	WWDG_Cfg.mode = SOFTWWDG_TRIGGERMODE_SINGLE;
+	h->I2C_WWDG = SoftWWDG_Init(&WWDG_Cfg,i2c_wwdg_timeout,false);
+	#endif
     
 	I2C_Init(I2Cx,&init);
 	I2C_nowidx++;
@@ -786,6 +808,9 @@ static void take_err(I2C_DriverHandle* I2Ch){
 	}
 }
 
-
+/*看门狗超时直接进err*/
+static void i2c_wwdg_timeout(void* avg){
+	i2c_changetask((I2C_DriverHandle*)avg,I2C_T_ERROR);
+}
 	
 	

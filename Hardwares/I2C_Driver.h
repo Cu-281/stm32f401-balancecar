@@ -4,7 +4,20 @@
 #include "DataFrame.h"
 #include "I2C_RecommandHWConfig.h"
 
+//#define I2C_USE_WWDG
+#ifdef I2C_USE_WWDG
+#include "soft_WWDG.h"
+#endif
 #define I2C_NUM 3
+
+#ifdef I2C_USE_WWDG
+#ifndef I2C_OUTTIME
+#define I2C_OUTTIME 1	//默认1ms，如果你的时基不是ms，外部或在这里把值改为对应1~5ms时长的tick数
+#endif
+#if I2C_OUTTIME < 1
+#error "I2C_OUTTIME must greater than 0!"
+#endif
+#endif
 
 #ifndef I2C_MAX_DEVNUM
 #define I2C_MAX_DEVNUM 5
@@ -14,7 +27,7 @@
 #endif
 
 #ifndef I2C_MAX_SOFTRESTNUM
-#define I2C_MAX_SOFTRESTNUM 3
+#define I2C_MAX_SOFTRESTNUM 3 
 #endif
 
 /*I2C时序推进信号的来源*/
@@ -63,7 +76,6 @@ typedef struct {
 	n在*/
 	uint16_t pos;
 	uint8_t n;
-	
 } I2C_Frame;
 
 /*I2C外设句柄（前向声明）*/
@@ -72,16 +84,30 @@ typedef struct I2C_DriverTypeDef I2C_DriverHandle;
 I2C_DriverHandle* I2C_Driver_Init(SH_I2C* I2Cx,uint8_t* RX_Byte_Arr,uint16_t RX_ByteLen,//接收字节流缓冲，要求为字节流队列
 									I2C_Frame* TX_Frame_Arr,uint16_t TX_FrameLen,		//发送帧缓冲，帧缓冲类型要求为I2C_Frame
 										I2C_Frame* RX_Frame_Arr,uint16_t RX_FrameLen,	//接收帧缓冲，放从接收字节流里解析出的帧
-										I2C_InitTypeDef init,I2C_SIGNAL_SOURCE source);							//硬件初始状态，硬复位用
-#define I2C_Driver_InitFast(handle, I2C, rx_barr, tx_farr, rx_farr, init, sour) \
-do { \
-    /*_Static_assert(sizeof(rx_barr[0]) == 1,               "RX_Byte_Arr must be uint8_t"); \
-    _Static_assert(sizeof(tx_farr[0]) == sizeof(I2C_Frame), "TX_Frame_Arr must be I2C_Frame"); \
-    _Static_assert(sizeof(rx_farr[0]) == sizeof(I2C_Frame), "RX_Frame_Arr must be I2C_Frame");*/ \
-    (handle) = I2C_Driver_Init((I2C), (rx_barr), sizeof(rx_barr) / sizeof(uint8_t), \
-                               (tx_farr), sizeof(tx_farr) / sizeof(I2C_Frame),     \
-                               (rx_farr), sizeof(rx_farr) / sizeof(I2C_Frame), (init), (sour)); \
-} while(0)
+										I2C_InitTypeDef init,I2C_SIGNAL_SOURCE source							//硬件初始状态，硬复位用
+										#ifdef I2C_USE_WWDG
+										,timebase_callback timebase
+										#endif
+									);
+#ifdef I2C_USE_WWDG
+    // 带超时回调的版本
+    #define I2C_Driver_InitFast(handle, I2C, rx_barr, tx_farr, rx_farr, init, sour, timebase) \
+    do { \
+        (handle) = I2C_Driver_Init((I2C), (rx_barr), sizeof(rx_barr)/sizeof(uint8_t), \
+                                   (tx_farr), sizeof(tx_farr)/sizeof(I2C_Frame), \
+                                   (rx_farr), sizeof(rx_farr)/sizeof(I2C_Frame), \
+                                   (init), (sour), (timebase)); \
+    } while(0)
+#else
+    // 不带超时回调的版本
+    #define I2C_Driver_InitFast(handle, I2C, rx_barr, tx_farr, rx_farr, init, sour) \
+    do { \
+        (handle) = I2C_Driver_Init((I2C), (rx_barr), sizeof(rx_barr)/sizeof(uint8_t), \
+                                   (tx_farr), sizeof(tx_farr)/sizeof(I2C_Frame), \
+                                   (rx_farr), sizeof(rx_farr)/sizeof(I2C_Frame), \
+                                   (init), (sour)); \
+    } while(0)
+#endif
 
 //校验地址是否存在于总线中
 bool I2C_CheckAddrExsit(I2C_DriverHandle* I2Ch,uint8_t Addr);
