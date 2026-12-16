@@ -10,7 +10,7 @@ struct Motor_Typedef{
 	int nowspeed;
 };
 
-static struct Motor_Typedef Motors[MAX_MOTOR_NUM] = {0};
+static Motor_Handle Motors[MAX_MOTOR_NUM] = {0};
 static uint8_t motor_num = 0;
 
 static inline uint8_t Port_to_idx(GPIO_TypeDef* GPIOx)
@@ -54,7 +54,7 @@ static inline void Set_BSRR(uint32_t* BSRR)
 	GPIOC->BSRR = BSRR[2];
 }
 
-Motor_Handle Motor_Config(const Motor_Config_TypeDef* config)
+Motor_Handle* Motor_Config(const Motor_Config_TypeDef* config)
 {
 	if(config == NULL || motor_num >= MAX_MOTOR_NUM){return NULL;}
 	Pin_To_BSRR(config->IN1,Motors[motor_num].BSRR_PinStatus_Stop,0);
@@ -70,7 +70,7 @@ Motor_Handle Motor_Config(const Motor_Config_TypeDef* config)
 	return &Motors[motor_num++];
 }
 
-void Motor_SpeedSet(Motor_Handle motor,int speed)
+void Motor_SpeedSet(Motor_Handle* motor,int speed)
 {
 	if(speed == 0){Set_BSRR(motor->BSRR_PinStatus_Stop);}
 	else if(speed < 0){
@@ -97,7 +97,7 @@ void Motor_SpeedSet(Motor_Handle motor,int speed)
 	motor->nowspeed = speed;
 }
 
-void Motor_Break(Motor_Handle motor)//急停
+void Motor_Break(Motor_Handle* motor)//急停
 {
 	Set_BSRR(motor->BSRR_PinStatus_Break);
 }

@@ -12,6 +12,8 @@ static inline void HW_Clock_Init(void){
 	SH_Enable_Clock_GPIO(MOTOR2_IN2PORT);
 	SH_Enable_Clock_GPIO(MOTOR2_PWMBPORT);
 	SH_Enable_Clock_TIM(MOTOR2_TIMx);
+	SH_Enable_Clock_TIM(ENCODER1_TIMx);
+	SH_Enable_Clock_TIM(ENCODER2_TIMx);
 	RCC_APB2PeriphClockCmd(RCC_APB2Periph_SYSCFG, ENABLE);//EXTI时钟
 }
 
@@ -61,6 +63,26 @@ static inline void HW_GPIO_Init(void){
 	GPIO_Init(MOTOR2_PWMBPORT,&GPIO);
 	GPIO_PinAFConfig(MOTOR2_PWMBPORT, MOTOR2_PWMBPINSOURCE, MOTOR2_PWMB_AF);
 	
+//	编码器引脚
+	GPIO.GPIO_Pin = ENCODER1_PINA;
+	Encoder_RecommandGPIOConfig(&GPIO);
+	GPIO_Init(ENCODER1_PINAPORT,&GPIO);
+	
+	GPIO.GPIO_Pin = ENCODER1_PINB;
+	Encoder_RecommandGPIOConfig(&GPIO);
+	GPIO_Init(ENCODER1_PINBPORT,&GPIO);
+	GPIO_PinAFConfig(ENCODER1_PINAPORT, ENCODER1_PINASOURCE, ENCODER1_AF);
+	GPIO_PinAFConfig(ENCODER1_PINBPORT, ENCODER1_PINBSOURCE, ENCODER1_AF);
+	
+	GPIO.GPIO_Pin = ENCODER2_PINA;
+	Encoder_RecommandGPIOConfig(&GPIO);
+	GPIO_Init(ENCODER2_PINAPORT,&GPIO);
+	
+	GPIO.GPIO_Pin = ENCODER2_PINB;
+	Encoder_RecommandGPIOConfig(&GPIO);
+	GPIO_Init(ENCODER2_PINBPORT,&GPIO);
+	GPIO_PinAFConfig(ENCODER2_PINAPORT, ENCODER2_PINASOURCE, ENCODER2_AF);
+	GPIO_PinAFConfig(ENCODER2_PINBPORT, ENCODER2_PINBSOURCE, ENCODER2_AF);
 }
 
 static inline void HW_TimeBase_Init(void){
@@ -71,6 +93,12 @@ static inline void HW_TimeBase_Init(void){
 	
 	Motor_RecommandTimeBaseConfig(&TimeBase);
 	TIM_TimeBaseInit(MOTOR2_TIMx,&TimeBase);
+	
+	Encoder_RecommandTimeBaseConfig(&TimeBase);
+	TIM_TimeBaseInit(ENCODER1_TIMx,&TimeBase);
+	
+	Encoder_RecommandTimeBaseConfig(&TimeBase);
+	TIM_TimeBaseInit(ENCODER2_TIMx,&TimeBase);
 }
 
 static inline void HW_TIM_OC_Init(void){
@@ -81,6 +109,20 @@ static inline void HW_TIM_OC_Init(void){
 	
 	Motor_RecommandOCConfig(&OC);
 	TIM_OC2Init(MOTOR2_TIMx,&OC);
+}
+
+static inline void HW_TIM_IC_Init(void){
+//	编码器IC
+	TIM_ICInitTypeDef IC;
+	Encoder_RecommandICConfig(&IC);
+	TIM_ICInit(ENCODER1_TIMx,&IC);
+	TIM_EncoderInterfaceConfig(ENCODER1_TIMx, ENCODER1_MODE,
+                                ENCODER1_CH1_POLARITY, ENCODER1_CH2_POLARITY);
+	
+	Encoder_RecommandICConfig(&IC);
+	TIM_ICInit(ENCODER2_TIMx,&IC);
+	TIM_EncoderInterfaceConfig(ENCODER2_TIMx, ENCODER2_MODE,
+                                ENCODER2_CH1_POLARITY, ENCODER2_CH2_POLARITY);
 }
 
 static inline void HW_EXTI_Init(void){
@@ -142,6 +184,7 @@ void HW_Init(void){
 	HW_Clock_Init();
 	HW_GPIO_Init();
 	HW_TimeBase_Init();
+	HW_TIM_IC_Init();
 	HW_TIM_OC_Init();
 	HW_I2C_Init();
 	HW_EXTI_Init();
@@ -149,6 +192,8 @@ void HW_Init(void){
 	SH_I2C_Enable(I2Cx);
 	SH_TIM_Enable(MOTOR1_TIMx);
 	SH_TIM_Enable(MOTOR2_TIMx);
+	SH_TIM_Enable(ENCODER1_TIMx);
+	SH_TIM_Enable(ENCODER2_TIMx);
 	SH_TIM_PWMEnable(MOTOR1_TIMx);
 	SH_TIM_PWMEnable(MOTOR2_TIMx);
 //	SH_GPIO_SetPins(MOTOR1_IN1PORT,MOTOR1_IN1);

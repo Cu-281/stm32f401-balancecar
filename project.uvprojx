@@ -1260,6 +1260,11 @@
               <FileType>5</FileType>
               <FilePath>.\Hardwares\QMI8658.h</FilePath>
             </File>
+            <File>
+              <FileName>Encoder_RecommandHWConfig.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardwares\Encoder_RecommandHWConfig.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

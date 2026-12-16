@@ -1,9 +1,7 @@
 #ifndef __MOTOR_CL_H
 #define __MOTOR_CL_H
-#include "motor.h"
 #include "pid.h"
 #include "ControlLink.h"
-#include "motor_cl_parameter.h"
 
 #ifndef MAX_MOTOR_CL_NUM
 #define MAX_MOTOR_CL_NUM 2

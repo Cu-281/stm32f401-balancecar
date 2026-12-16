@@ -10,12 +10,13 @@
 #include "QMI8658.h"
 #include "manager.h"
 #include "Soft_WWDG.h"
+#include "pid.h"
 extern TaskHandle_t LED_light;
 extern TaskHandle_t Task_ctrl;
 extern TaskHandle_t Task_OLEDDisplay;
 //extern Queue_Typedef Queue_IMUData;
-extern QueueHandle_t Queue_IMUData;
-extern QueueHandle_t Queue_IMUZbData;
+extern QueueHandle_t Queue_IMUDataToDisplay;
+extern QueueHandle_t Queue_IMUZbDataToDisplay;
 
 void Works_Init(void);
 

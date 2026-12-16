@@ -12,7 +12,7 @@
 #error "MAX_MOTOR_NUM must between 0 and 12"
 #endif
 
-typedef struct Motor_Typedef* Motor_Handle;
+typedef struct Motor_Typedef Motor_Handle;
 
 typedef struct{
 	GPIO_TypeDef* Port;
@@ -26,11 +26,11 @@ typedef struct{
 	uint8_t TIM_Chanel;
 } Motor_Config_TypeDef;
 
-Motor_Handle Motor_Config(const Motor_Config_TypeDef* config);
+Motor_Handle* Motor_Config(const Motor_Config_TypeDef* config);
 
-void Motor_SpeedSet(Motor_Handle motor,int speed);
+void Motor_SpeedSet(Motor_Handle* motor,int speed);
 
-void Motor_Break(Motor_Handle motor);//急停
+void Motor_Break(Motor_Handle* motor);//急停
 
 
 #endif

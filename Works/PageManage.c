@@ -18,7 +18,7 @@ void Page1_Init(void){
 }
 
 void Page1_Refresh(void){
-	xQueueReceive(Queue_IMUData,&data,0);
+	xQueueReceive(Queue_IMUDataToDisplay,&data,0);
 //	data = IMU1->data;
 //	Queue_Out(&Queue_IMUData,&data);
 	t = pdTICKS_TO_MS(xTaskGetTickCount());
@@ -51,7 +51,11 @@ void Page2_Init(void){
 }
 
 void Page2_Refresh(void){
-	xQueueReceive(Queue_IMUData,&data,0);
+	xQueueReceive(Queue_IMUDataToDisplay,&data,0);
+	OLED_ShowSignedNum(OLED1,0,0,ENCODER1_TIMx->CNT,5);
+	OLED_ShowSignedNum(OLED1,0,7,ENCODER2_TIMx->CNT,5);
+	t = pdTICKS_TO_MS(xTaskGetTickCount());
+	OLED_ShowNum(OLED1,3,7,t/1000,5);
 	OLED_ShowSignedNum(OLED1,1,3,(int16_t)data.gx,5);
 	OLED_ShowSignedNum(OLED1,2,3,(int16_t)data.gy,5);
 	OLED_ShowSignedNum(OLED1,3,3,(int16_t)data.gz,5);
@@ -75,7 +79,10 @@ void Page3_Init(void){
 }
 
 void Page3_Refresh(void){
-	xQueueReceive(Queue_IMUZbData,&data.gx,0);
+	xQueueReceive(Queue_IMUZbDataToDisplay,&data.gx,0);
+	
+	OLED_ShowNum(OLED1,0,0,TIM1->CCR1,5);
+	OLED_ShowNum(OLED1,0,7,TIM1->CCR2,5);
 	OLED_ShowSignedNum(OLED1,1,4,(int16_t)data.gx,5);
 	OLED_ShowSignedNum(OLED1,2,4,(int16_t)data.gy,5);
 	OLED_ShowSignedNum(OLED1,3,4,(int16_t)data.gz,5);

@@ -85,8 +85,8 @@ void Task_QMI8658Read_Fuc(void* pvParameters){
 			data.gz = (int16_t)((1.0f - IIRA) * (int16_t)data.gz) + (IIRA * (int16_t)(IMU1->data.gz - Z.gz));
 			if(t > 500){
 				
-				xQueueOverwrite(Queue_IMUData,&(data));
-				xQueueOverwrite(Queue_IMUZbData,&(Z));
+				xQueueOverwrite(Queue_IMUDataToDisplay,&(data));
+				xQueueOverwrite(Queue_IMUZbDataToDisplay,&(Z));
 			}else if(t < 500){
 				t++;
 			}else{
