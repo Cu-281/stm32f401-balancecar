@@ -94,9 +94,8 @@ void Task_MotorControl_Fuc(void* pvParameters){
 //	Motor_cl_TargetSpdSet(M_cler_R,500);
 	//Motor_cl_TargetPosSet(M_cler_L,20000);
 	vTaskDelay(pdMS_TO_TICKS(3000));
-	
+	xLastWakeTime = xTaskGetTickCount();
 	while(1){
-		xLastWakeTime = xTaskGetTickCount();
 		Motor_cl_Update(M_cler_L);
 		Motor_cl_Update(M_cler_R);
 		vTaskDelayUntil(&xLastWakeTime,pdMS_TO_TICKS(1));

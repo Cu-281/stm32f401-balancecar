@@ -19,20 +19,12 @@ void Page1_Init(void){
 
 void Page1_Refresh(void){
 	xQueueReceive(Queue_IMUDataToDisplay,&data,0);
-//	data = IMU1->data;
-//	Queue_Out(&Queue_IMUData,&data);
 	t = pdTICKS_TO_MS(xTaskGetTickCount());
 	OLED_ShowNum(OLED1,0,0,t/1000,5);
-//	time++;
-//	OLED_ShowNum(OLED1,1,0,time,5);
 	OLED_ShowSignedNum(OLED1,1,3,(int16_t)data.ax,5);
 	OLED_ShowSignedNum(OLED1,2,3,(int16_t)data.ay,5);
 	OLED_ShowSignedNum(OLED1,3,3,(int16_t)data.az,5);
-//	OLED_ShowSignedNum(OLED1,1,10,(int16_t)data.gx,5);
-//	OLED_ShowSignedNum(OLED1,2,10,(int16_t)data.gy,5);
-//	OLED_ShowSignedNum(OLED1,3,10,(int16_t)data.gz,5);
 	OLED_Refresh(OLED1);
-//	vTaskDelay(pdMS_TO_TICKS(20));
 }
 
 void Page1_Exit(void){
@@ -55,7 +47,7 @@ void Page2_Refresh(void){
 	OLED_ShowSignedNum(OLED1,0,0,ENCODER1_TIMx->CNT,5);
 	OLED_ShowSignedNum(OLED1,0,7,ENCODER2_TIMx->CNT,5);
 	t = pdTICKS_TO_MS(xTaskGetTickCount());
-	OLED_ShowNum(OLED1,3,7,t/1000,5);
+	OLED_ShowNum(OLED1,3,10,t/1000,5);
 	OLED_ShowSignedNum(OLED1,1,3,(int16_t)data.gx,5);
 	OLED_ShowSignedNum(OLED1,2,3,(int16_t)data.gy,5);
 	OLED_ShowSignedNum(OLED1,3,3,(int16_t)data.gz,5);

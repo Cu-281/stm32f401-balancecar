@@ -1085,6 +1085,16 @@
               <FileType>5</FileType>
               <FilePath>..\Public\Software_Algorithms\inc\soft_WWDG.h</FilePath>
             </File>
+            <File>
+              <FileName>PrioQueue.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Public\Software_Algorithms\src\PrioQueue.c</FilePath>
+            </File>
+            <File>
+              <FileName>PrioQueue.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Public\Software_Algorithms\inc\PrioQueue.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
