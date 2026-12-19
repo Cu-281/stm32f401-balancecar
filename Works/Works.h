@@ -11,12 +11,19 @@
 #include "manager.h"
 #include "Soft_WWDG.h"
 #include "pid.h"
+//任务所需中间量，业务层数据格式，函数等的集中定义
 extern TaskHandle_t LED_light;
 extern TaskHandle_t Task_ctrl;
 extern TaskHandle_t Task_OLEDDisplay;
 //extern Queue_Typedef Queue_IMUData;
 extern QueueHandle_t Queue_IMUDataToDisplay;
 extern QueueHandle_t Queue_IMUZbDataToDisplay;
+extern QueueHandle_t Queue_IMUDataToPostCtrl;
+extern QueueHandle_t Queue_PostCmdToMotor;
+extern QueueHandle_t Queue_PostCmdToDisplay;
+extern QueueHandle_t Queue_LMotorCmdToDisplay;
+extern QueueHandle_t Queue_RMotorCmdToDisplay;
+
 
 void Works_Init(void);
 
@@ -40,4 +47,8 @@ void Task_SoftDogs_Fuc(void* pvParameters);
 
 //电机控制任务
 void Task_MotorControl_Fuc(void* pvParameters);
+
+//姿态控制任务
+void Task_PostureCtrl_Fuc(void* pvParameters);
+
 #endif

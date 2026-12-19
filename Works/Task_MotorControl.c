@@ -25,6 +25,9 @@ static PID_typedef L_PID_SPD;
 static PID_typedef R_PID_POS;
 static PID_typedef R_PID_SPD;
 
+static uint16_t basespdcmd = 0;
+static uint16_t diffspdcmd = 0;
+
 static TickType_t xLastWakeTime;
 
 static inline int32_t cntgetL(void){return ENCODER1_TIMx->CNT;}
@@ -96,8 +99,15 @@ void Task_MotorControl_Fuc(void* pvParameters){
 	vTaskDelay(pdMS_TO_TICKS(3000));
 	xLastWakeTime = xTaskGetTickCount();
 	while(1){
+		xQueueReceive(Queue_PostCmdToMotor,&basespdcmd,0);
+		int16_t spdl = basespdcmd - diffspdcmd;
+		int16_t spdr = basespdcmd + diffspdcmd;
+		Motor_cl_TargetSpdSet(M_cler_L,spdl);
+		Motor_cl_TargetSpdSet(M_cler_R,spdr);
 		Motor_cl_Update(M_cler_L);
 		Motor_cl_Update(M_cler_R);
+		xQueueOverwrite(Queue_LMotorCmdToDisplay,&spdl);
+		xQueueOverwrite(Queue_RMotorCmdToDisplay,&spdr);
 		vTaskDelayUntil(&xLastWakeTime,pdMS_TO_TICKS(1));
 	}
 }

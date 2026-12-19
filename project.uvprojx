@@ -1423,6 +1423,11 @@
               <FilePath>.\Works\Task_MotorControl.c</FilePath>
             </File>
             <File>
+              <FileName>Task_PostureCtrl.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Works\Task_PostureCtrl.c</FilePath>
+            </File>
+            <File>
               <FileName>KeysEvent.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Works\KeysEvent.h</FilePath>
