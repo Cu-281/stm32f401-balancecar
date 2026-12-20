@@ -3,9 +3,9 @@
 > 一个以「模块化公共库 + 控制链路数据流调度」为核心的双轮自平衡小车工程。
 > A two-wheel self-balancing car built around a modular common library and a control-link dataflow scheduler.
 
-基于 STM32F401 的 FreeRTOS 平衡车项目。与常见的「一坨 `main.c` 堆到底」不同，本项目把可复用的软件基础设施抽离成**公共库（Public）**，再以**控制链路（ControlLink/CtrlNode）**为核心组织控制律，最后在平衡车工程里组装成一个完整的控制闭环。
+基于 STM32F401 的 FreeRTOS 平衡车项目。本项目把可复用的软件基础设施抽离成**公共库（Public）**，再以**控制链路（ControlLink/CtrlNode）**为核心组织控制律，最后在平衡车工程里组装成一个完整的控制闭环。
 
-This is a FreeRTOS-based self-balancing car on the STM32F401. Instead of stuffing everything into one `main.c`, this project extracts reusable infrastructure into a **common library (`Public`)**, organizes control laws around a **control link (`ControlLink`/`CtrlNode`)**, and assembles them into a full closed loop in the top-level project.
+This is a FreeRTOS-based self-balancing car on the STM32F401. This project extracts reusable infrastructure into a **common library (`Public`)**, organizes control laws around a **control link (`ControlLink`/`CtrlNode`)**, and assembles them into a full closed loop in the top-level project.
 
 ---
 
