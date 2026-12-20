@@ -34,25 +34,13 @@ stm32f401-balancecar/          # 平衡车（本仓库）/ top-level project (th
 │   ├── Task_SoftDogs.c/.h     #   软看门狗轮询 / software watchdog polling
 │   └── PageManage.c/.h        #   页面管理（调试页）/ page manager (debug pages)
 └── project.uvprojx            # Keil MDK 工程 / Keil MDK project
-
-# 另见独立仓库 / see also the separate repository:
-#   stm32f4-Public  (https://github.com/Cu-281/stm32f4-Public)
-#   ├── Software_Algorithms/   # ControlLink / ControlNode / DataFrame / PrioQueue
-#   │                          #   / pid / soft_WWDG / s_Queue / Servo
-#   ├── Managers/              # manager / mode_manager / page_manager
-#   ├── self_HAL/              # SH_* 硬件抽象薄封装 / thin hardware abstraction
-#   ├── public_lib/            # CMSIS + STM32 标准外设库 / CMSIS + STM32 std periph
-#   └── FreeRTOS/              # FreeRTOS 内核 / FreeRTOS kernel
-    ├── Software_Algorithms/   # ControlLink / ControlNode / DataFrame / PrioQueue
-    │                          #   / pid / soft_WWDG / s_Queue / Servo
-    ├── Managers/              # manager / mode_manager / page_manager
-    ├── self_HAL/              # SH_* 硬件抽象薄封装 / thin hardware abstraction
-    ├── public_lib/            # CMSIS + STM32 标准外设库 / CMSIS + STM32 std periph
-    └── FreeRTOS/              # FreeRTOS 内核 / FreeRTOS kernel
 ```
 
-> `Public` 是独立维护的公共库仓库，被本工程通过相对路径引用。
-> `Public` is an independently maintained common-library repository, referenced by this project via relative paths.
+> `Public`（`stm32f4-Public`）与本工程**平级**，是作为本工程依赖**额外开源**的公共库仓库，**请自行拉取**：
+> 🔗 https://github.com/Cu-281/stm32f4-Public
+>
+> `Public` (`stm32f4-Public`) sits **alongside** this project as an **independently open-sourced** common-library dependency — **please pull it yourself**:
+> 🔗 https://github.com/Cu-281/stm32f4-Public
 
 ### 两个仓库的关系 / Relationship Between the Two Repositories
 
@@ -70,10 +58,10 @@ This project consists of **two repositories** in an "upper-level project ↔ com
 - 🔗 [stm32f4-Public — https://github.com/Cu-281/stm32f4-Public](https://github.com/Cu-281/stm32f4-Public)
 
 - `Public` 是**可独立复用**的公共库，与具体业务解耦，可被多个工程共享。
-- 本工程通过相对路径 `Public/` 引用它（Keil 工程中的 `..\Public\` 为本地工作区布局）。**克隆/下载本工程后，需单独 clone 上述 `Public` 仓库到本工程上级目录（即 `..\Public`）方可编译。**
+- 本工程将 `Public` 作为**平级依赖**引用（Keil 工程中为 `..\Public\`）。**克隆/下载本工程后，需自行拉取上述 `Public` 仓库到本工程上级目录（即与本工程平级的 `..\Public`）方可编译。**
 
 > - `Public` is an **independently reusable** common library, decoupled from business logic and shareable across projects.
-> - This project references it via the relative path `Public/` (the `..\Public\` in the Keil project reflects the local workspace layout). **After cloning/downloading this project, clone the `Public` repository above to the parent directory (i.e. `..\Public`) to build.**
+> - This project references `Public` as a **sibling dependency** (`..\Public\` in the Keil project). **After cloning/downloading this project, pull the `Public` repository above to the parent directory (i.e. `..\Public`, alongside this project) to build.**
 
 ---
 
