@@ -266,6 +266,16 @@ SoftWWDG_Check();
 
 ---
 
+## 演示 / Demo
+
+v1.0 版本控制效果演示（一次手动调整后稳定约 1 分钟）：
+
+v1.0 control demo (holds ~1 minute after one manual adjustment):
+
+<video src="项目演示视频.mp4" controls width="100%"></video>
+
+---
+
 ## 构建 / Build
 
 - **工具链 / Toolchain**：Keil MDK（`project.uvprojx`）
