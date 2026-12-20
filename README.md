@@ -33,8 +33,16 @@ stm32f401-balancecar/          # 平衡车（本仓库）/ top-level project (th
 │   ├── Task_OLEDDisplay.c     #   显示刷新 / display refresh
 │   ├── Task_SoftDogs.c/.h     #   软看门狗轮询 / software watchdog polling
 │   └── PageManage.c/.h        #   页面管理（调试页）/ page manager (debug pages)
-├── project.uvprojx            # Keil MDK 工程 / Keil MDK project
-└── Public/                    # ⬅ 独立仓库 stm32f4-Public / separate repo
+└── project.uvprojx            # Keil MDK 工程 / Keil MDK project
+
+# 另见独立仓库 / see also the separate repository:
+#   stm32f4-Public  (https://github.com/Cu-281/stm32f4-Public)
+#   ├── Software_Algorithms/   # ControlLink / ControlNode / DataFrame / PrioQueue
+#   │                          #   / pid / soft_WWDG / s_Queue / Servo
+#   ├── Managers/              # manager / mode_manager / page_manager
+#   ├── self_HAL/              # SH_* 硬件抽象薄封装 / thin hardware abstraction
+#   ├── public_lib/            # CMSIS + STM32 标准外设库 / CMSIS + STM32 std periph
+#   └── FreeRTOS/              # FreeRTOS 内核 / FreeRTOS kernel
     ├── Software_Algorithms/   # ControlLink / ControlNode / DataFrame / PrioQueue
     │                          #   / pid / soft_WWDG / s_Queue / Servo
     ├── Managers/              # manager / mode_manager / page_manager
@@ -57,11 +65,15 @@ This project consists of **two repositories** in an "upper-level project ↔ com
 | **`stm32f401-balancecar`**（本仓库 / this repo） | 顶层工程 / top-level project | 平衡车业务、RTOS 任务、控制环组装 / business logic, RTOS tasks, control-loop assembly |
 | **`stm32f4-Public`** | 公共库 / common library | 控制链路、数据帧、优先级队列、软看门狗、PID、`self_HAL`、FreeRTOS、CMSIS、STM32 标准库 / control link, data frame, priority queue, software watchdog, PID, `self_HAL`, FreeRTOS, CMSIS, STM32 std periph |
 
+**公共库仓库地址 / Common library repository**：
+
+- 🔗 [stm32f4-Public — https://github.com/Cu-281/stm32f4-Public](https://github.com/Cu-281/stm32f4-Public)
+
 - `Public` 是**可独立复用**的公共库，与具体业务解耦，可被多个工程共享。
-- 本工程通过相对路径 `Public/` 引用它（Keil 工程中的 `..\Public\` 为本地工作区布局；在仓库内以 `Public/` 子仓库/子模块形式关联）。
+- 本工程通过相对路径 `Public/` 引用它（Keil 工程中的 `..\Public\` 为本地工作区布局）。**克隆/下载本工程后，需单独 clone 上述 `Public` 仓库到本工程上级目录（即 `..\Public`）方可编译。**
 
 > - `Public` is an **independently reusable** common library, decoupled from business logic and shareable across projects.
-> - This project references it via the relative path `Public/` (the `..\Public\` in the Keil project reflects the local workspace layout; within the repository it is associated as a `Public/` sub-repository/submodule).
+> - This project references it via the relative path `Public/` (the `..\Public\` in the Keil project reflects the local workspace layout). **After cloning/downloading this project, clone the `Public` repository above to the parent directory (i.e. `..\Public`) to build.**
 
 ---
 
