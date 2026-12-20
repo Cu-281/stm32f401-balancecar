@@ -2,13 +2,13 @@
 #include "motor_cl.h"
 #include "motor_cl_parameter.h"
 
-#define PID_KP_POS		8.0f
+#define PID_KP_POS		1.0f
 #define PID_KI_POS		0.0f
 #define PID_KD_POS		0.0f
 #define PID_LIMITI_POS	40000
 #define PID_LIMITO_POS	40000
 
-#define PID_KP_SPD	8.0f
+#define PID_KP_SPD	0.5f
 #define PID_KI_SPD	0.01f
 #define PID_KD_SPD	0.1f
 #define PID_LIMITI_SPD	4000
@@ -37,19 +37,23 @@ static inline int64_t posctrl_L(int32_t now,int32_t target){
 	return pid_use(target,now,&L_PID_POS);
 }
 static inline int64_t spdctrl_L(int32_t now,int32_t target){
-	return pid_use(target,now,&L_PID_SPD);
+	
+	return -pid_use(target,now,&L_PID_SPD);
 }
 static inline int64_t posctrl_R(int32_t now,int32_t target){
 	return pid_use(target,now,&R_PID_POS);
 }
 static inline int64_t spdctrl_R(int32_t now,int32_t target){
+	
 	return pid_use(target,now,&R_PID_SPD);
 }
 
 static inline void speedset_L(int16_t spd){
+	xQueueOverwrite(Queue_LMotorCmdToDisplay,&spd);
 	Motor_SpeedSet(ML,spd);
 }
 static inline void speedset_R(int16_t spd){
+	xQueueOverwrite(Queue_RMotorCmdToDisplay,&spd);
 	Motor_SpeedSet(MR,spd);
 }
 
@@ -102,7 +106,7 @@ void Task_MotorControl_Fuc(void* pvParameters){
 		xQueueReceive(Queue_PostCmdToMotor,&basespdcmd,0);
 		int16_t spdl = basespdcmd - diffspdcmd;
 		int16_t spdr = basespdcmd + diffspdcmd;
-		Motor_cl_TargetSpdSet(M_cler_L,spdl);
+		Motor_cl_TargetSpdSet(M_cler_L,spdl*4/7);
 		Motor_cl_TargetSpdSet(M_cler_R,spdr);
 		Motor_cl_Update(M_cler_L);
 		Motor_cl_Update(M_cler_R);

@@ -69,12 +69,12 @@ void Task_QMI8658Read_Fuc(void* pvParameters){
 	QMI8658_Init(IMU1);
 	uint16_t t = 0;
 	while(1){
-		if(I2C_TXFull(I2C_Driver1)){vTaskDelay(pdMS_TO_TICKS(2));}
+		if(I2C_TXFull(I2C_Driver1)){vTaskDelay(pdMS_TO_TICKS(1));}
 		if(!QMI8658_RequestSample(IMU1)){
-			vTaskDelay(pdMS_TO_TICKS(2));
+			vTaskDelay(pdMS_TO_TICKS(1));
 		}
 		if(!QMI8658_SamplePoll(IMU1)){
-			vTaskDelay(pdMS_TO_TICKS(2));
+			vTaskDelay(pdMS_TO_TICKS(1));
 		}
 		if(IMU1->ready){
 			data.ax = (int16_t)((1.0f - IIRA) * (int16_t)data.ax) + (IIRA * (int16_t)(IMU1->data.ax));
@@ -102,7 +102,7 @@ void Task_QMI8658Read_Fuc(void* pvParameters){
 		}
 //		Queue_Add(&Queue_IMUData,&(IMU1->data.ax));
 		
-		vTaskDelay(pdMS_TO_TICKS(2));
+		vTaskDelay(pdMS_TO_TICKS(1));
 	}
 }
 

@@ -52,7 +52,7 @@
 #define ENCODER1_AF	       	      	GPIO_AF_TIM5      /* AF2, 编码器GPIO需配复用输入 */
 #define ENCODER1_MODE               TIM_EncoderMode_TI12  /* AB双沿计数(x4) */
 #define ENCODER1_FILTER             0x0F              /* 数字滤波, 抑制毛刺 */
-#define ENCODER1_CH1_POLARITY       TIM_ICPolarity_Falling 
+#define ENCODER1_CH1_POLARITY       TIM_ICPolarity_Rising 
 #define ENCODER1_CH2_POLARITY       TIM_ICPolarity_Rising 
 #define ENCODER1_PRESCALER          TIM_ICPSC_DIV1
 #define ENCODER1_ARR                0xFFFFFFFF        /* TIM5为32位, 满量程防溢出 */
