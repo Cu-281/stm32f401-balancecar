@@ -23,7 +23,7 @@ static PID_typedef xAnglePID;
 static PID_typedef xAngleSpdPID; 
 
 QMI8658_RawData IMUdata = {0};
-ctrl_data_t xAngleIN[2] = {780,0};//{目标，现在}
+ctrl_data_t xAngleIN[2] = {650,0};//{目标，现在}
 ctrl_data_t xAngleOut[3] = {0};		//{目标角速度，passzero，unstable}
 ctrl_data_t xAngleSpdIN[4] = {0};//{目标，现在，passzero，unstable}
 ctrl_data_t xAngleSpdOut = 0;
@@ -31,15 +31,16 @@ ctrl_data_t xAngleSpdOut = 0;
 void xAnglelaw(void* arg,ctrl_data_t* data, ctrl_data_t* out){
 	static int lerr = 0;
 	static int64_t err = 0;
-	static uint8_t k = 0;
+	static int16_t k = 0;
 	static float m = 0.99;
 	err = data[0] - data[1];
 	out[1] = err * lerr < 0 ? 0 : 3;
 	if(err * lerr < 0 && (err > 0 ? err : -err) > 2){
 		k += 1;
 	}else{
-		k = 0;
+		k -= 3;
 	}
+	k = k > 0 ? k : -k;
 	if(k > 20){out[2] = err > 0 ? 1 : -1;}
 	lerr = err;
 	if(err < 100){m = 0.5;}
@@ -62,7 +63,7 @@ void xAngleSpdlaw(void* arg,ctrl_data_t* data, ctrl_data_t* out){
 	err = data[0] - data[1];
 	if(err < 30){m = 0.5;}
 	uint16_t abs = data[0] > 0 ? data[0] : -data[0];
-	xAngleSpdPID.intergal = m * xAnglePID.intergal;
+	xAngleSpdPID.intergal = m * xAngleSpdPID.intergal;
 	int16_t pidout = pid_use_incremental(data[0],data[1],&xAngleSpdPID);
 //	float pidk = pidout * data[0] < 0 ? 0.5f : 0.01f;
 //	float targetl = 2.0f - pidk;
