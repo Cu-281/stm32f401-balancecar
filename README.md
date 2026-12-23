@@ -334,4 +334,6 @@ v1.0 control demo (briefly upright after manual righting under static init):
 
 ## 许可 / License
 
-MIT（暂定，发布前请确认 / tentative, confirm before release）。
+本工程采用 [GNU General Public License v3.0 (GPLv3)](https://www.gnu.org/licenses/gpl-3.0.html)。
+
+This project is licensed under the [GNU General Public License v3.0 (GPLv3)](https://www.gnu.org/licenses/gpl-3.0.html).
