@@ -88,7 +88,7 @@ void Page3_Exit(void){
 
 /*第四页*/
 Module_TypeDef Page4;
-int16_t P = 0,L = 0,R = 0;
+int16_t T = 0,P = 0,L = 0,R = 0;
 void Page4_Init(void){
 	OLED_Clear(OLED1);
 	OLED_ShowNum(OLED1,0,14,4,2);
@@ -101,9 +101,11 @@ void Page4_Refresh(void){
 	xQueueReceive(Queue_PostCmdToDisplay,&P,0);
 	xQueueReceive(Queue_LMotorCmdToDisplay,&L,0);
 	xQueueReceive(Queue_RMotorCmdToDisplay,&R,0);
+	xQueueReceive(Queue_PostTargetToDisplay,&T,0);
 	
-	OLED_ShowNum(OLED1,0,0,TIM1->CCR1,5);
-	OLED_ShowNum(OLED1,0,7,TIM1->CCR2,5);
+//	OLED_ShowNum(OLED1,0,0,TIM1->CCR1,5);
+//	OLED_ShowNum(OLED1,0,7,TIM1->CCR2,5);
+	OLED_ShowSignedNum(OLED1,0,3,(int16_t)T,5);
 	OLED_ShowSignedNum(OLED1,1,3,(int16_t)P,5);
 	OLED_ShowSignedNum(OLED1,2,3,(int16_t)L,5);
 	OLED_ShowSignedNum(OLED1,3,3,(int16_t)R,5);

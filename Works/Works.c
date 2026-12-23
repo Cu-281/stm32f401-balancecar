@@ -1,11 +1,11 @@
 #include "Works.h"
 #include "HW_Config.h"
 /*RTOS相关对象和任务初始化*/
-TaskHandle_t LED_light = NULL;
-TaskHandle_t Task_ctrl = NULL;
+//TaskHandle_t LED_light = NULL;
+//TaskHandle_t Task_ctrl = NULL;
 TaskHandle_t OLED_Display = NULL;
 TaskHandle_t Task_QMI8658Read = NULL;
-TaskHandle_t Task_I2C_PushStep = NULL;
+//TaskHandle_t Task_I2C_PushStep = NULL;
 TaskHandle_t Task_SoftDogs = NULL;
 TaskHandle_t Task_MotorControl = NULL;
 TaskHandle_t Task_PostureCtrl = NULL;
@@ -17,6 +17,7 @@ QueueHandle_t Queue_PostCmdToMotor;
 QueueHandle_t Queue_PostCmdToDisplay;
 QueueHandle_t Queue_LMotorCmdToDisplay;
 QueueHandle_t Queue_RMotorCmdToDisplay;
+QueueHandle_t Queue_PostTargetToDisplay;
 uint16_t Queue_IMUData_Buf[4];
 void Works_Init(void)
 {
@@ -28,6 +29,7 @@ void Works_Init(void)
 	Queue_PostCmdToDisplay = xQueueCreate(1,sizeof(int16_t));
 	Queue_LMotorCmdToDisplay = xQueueCreate(1,sizeof(int16_t));
 	Queue_RMotorCmdToDisplay = xQueueCreate(1,sizeof(int16_t));
+	Queue_PostTargetToDisplay = xQueueCreate(1,sizeof(int16_t));
 	uint32_t f = 0;
 	f = xTaskCreate(Task_OLEDDisplay_Fuc,"OLED_Display",256,NULL,2,&OLED_Display);
 	while(f != pdPASS){}

@@ -2,17 +2,29 @@
 #include "motor_cl.h"
 #include "motor_cl_parameter.h"
 
-#define PID_KP_POS		1.0f
-#define PID_KI_POS		0.0f
-#define PID_KD_POS		0.0f
-#define PID_LIMITI_POS	40000
-#define PID_LIMITO_POS	40000
+#define PID_KP_POSL		1.0f
+#define PID_KI_POSL		0.0f
+#define PID_KD_POSL		0.0f
+#define PID_LIMITI_POSL	40000
+#define PID_LIMITO_POSL	40000
 
-#define PID_KP_SPD	0.5f
-#define PID_KI_SPD	0.01f
-#define PID_KD_SPD	0.1f
-#define PID_LIMITI_SPD	4000
-#define PID_LIMITO_SPD	4000
+#define PID_KP_SPDL	0.4f
+#define PID_KI_SPDL	0.01f
+#define PID_KD_SPDL	0.1f
+#define PID_LIMITI_SPDL	4000
+#define PID_LIMITO_SPDL	4000
+
+#define PID_KP_POSR		1.0f
+#define PID_KI_POSR		0.0f
+#define PID_KD_POSR		0.0f
+#define PID_LIMITI_POSR	40000
+#define PID_LIMITO_POSR	40000
+
+#define PID_KP_SPDR	0.4f
+#define PID_KI_SPDR	0.01f
+#define PID_KD_SPDR	0.1f
+#define PID_LIMITI_SPDR	4000
+#define PID_LIMITO_SPDR	4000
 
 static Motor_Config_TypeDef M_Config;
 static Motor_cl_Handle* M_cler_L;
@@ -38,7 +50,7 @@ static inline int64_t posctrl_L(int32_t now,int32_t target){
 }
 static inline int64_t spdctrl_L(int32_t now,int32_t target){
 	
-	return -pid_use(target,now,&L_PID_SPD);
+	return pid_use(target,now,&L_PID_SPD);
 }
 static inline int64_t posctrl_R(int32_t now,int32_t target){
 	return pid_use(target,now,&R_PID_POS);
@@ -59,10 +71,10 @@ static inline void speedset_R(int16_t spd){
 
 void Task_MotorControl_Fuc(void* pvParameters){
 //	pid控制器初始化
-	pid_init_float(&L_PID_POS,PID_KP_POS,PID_KI_POS,PID_KD_POS,PID_LIMITI_POS,PID_LIMITO_POS,10);
-	pid_init_float(&R_PID_POS,PID_KP_POS,PID_KI_POS,PID_KD_POS,PID_LIMITI_POS,PID_LIMITO_POS,10);
-	pid_init_float(&L_PID_SPD,PID_KP_SPD,PID_KI_SPD,PID_KD_SPD,PID_LIMITI_SPD,PID_LIMITO_SPD,10);
-	pid_init_float(&R_PID_SPD,PID_KP_SPD,PID_KI_SPD,PID_KD_SPD,PID_LIMITI_SPD,PID_LIMITO_SPD,10);
+	pid_init_float(&L_PID_POS,PID_KP_POSL,PID_KI_POSL,PID_KD_POSL,PID_LIMITI_POSL,PID_LIMITO_POSL,10);
+	pid_init_float(&R_PID_POS,PID_KP_POSR,PID_KI_POSR,PID_KD_POSR,PID_LIMITI_POSR,PID_LIMITO_POSR,10);
+	pid_init_float(&L_PID_SPD,PID_KP_SPDL,PID_KI_SPDL,PID_KD_SPDL,PID_LIMITI_SPDL,PID_LIMITO_SPDL,10);
+	pid_init_float(&R_PID_SPD,PID_KP_SPDR,PID_KI_SPDR,PID_KD_SPDR,PID_LIMITI_SPDR,PID_LIMITO_SPDR,10);
 	
 //	电机定义初始化
 	M_Config.IN1.Port = MOTOR1_IN1PORT;
@@ -106,7 +118,7 @@ void Task_MotorControl_Fuc(void* pvParameters){
 		xQueueReceive(Queue_PostCmdToMotor,&basespdcmd,0);
 		int16_t spdl = basespdcmd - diffspdcmd;
 		int16_t spdr = basespdcmd + diffspdcmd;
-		Motor_cl_TargetSpdSet(M_cler_L,spdl*4/7);
+		Motor_cl_TargetSpdSet(M_cler_L,spdl);
 		Motor_cl_TargetSpdSet(M_cler_R,spdr);
 		Motor_cl_Update(M_cler_L);
 		Motor_cl_Update(M_cler_R);

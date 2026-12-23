@@ -23,6 +23,7 @@ extern QueueHandle_t Queue_PostCmdToMotor;
 extern QueueHandle_t Queue_PostCmdToDisplay;
 extern QueueHandle_t Queue_LMotorCmdToDisplay;
 extern QueueHandle_t Queue_RMotorCmdToDisplay;
+extern QueueHandle_t Queue_PostTargetToDisplay;
 
 
 void Works_Init(void);
