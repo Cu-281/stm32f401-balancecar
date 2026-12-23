@@ -1,5 +1,8 @@
 # STM32F401 FreeRTOS 平衡车 / STM32F401 FreeRTOS Self-Balancing Car
 
+> **说明 / Note**：本 README 由 AI 生成，并经作者检查，基本符合本工程实际情况；具体参数以代码为准。
+> **Note**: this README is AI-generated and reviewed by the author; it broadly matches this project. Refer to the source code for exact values.
+
 > 一个以「模块化公共库 + 控制链路数据流调度」为核心的双轮自平衡小车工程。
 > A two-wheel self-balancing car built around a modular common library and a control-link dataflow scheduler.
 
@@ -62,6 +65,51 @@ This project consists of **two repositories** in an "upper-level project ↔ com
 
 > - `Public` is an **independently reusable** common library, decoupled from business logic and shareable across projects.
 > - This project references `Public` as a **sibling dependency** (`..\Public\` in the Keil project). **After cloning/downloading this project, pull the `Public` repository above to the parent directory (i.e. `..\Public`, alongside this project) to build.**
+
+---
+
+## 物料清单 / Bill of Materials (BOM)
+
+| 物料 / Component | 数量 / Qty | 说明 / Notes |
+|---|---|---|
+| STM32F401RCT6 最小系统板 | 1 | 主控，FreeRTOS 运行其上 / main MCU |
+| TB6612FNG 电机驱动模块 | 1 | 双路 H 桥，驱动两个 370 编码电机 / dual H-bridge motor driver |
+| 370 编码电机 | 2 | 带正交编码器（AB 相），编码器挂 TIM5/TIM2 / with quadrature encoder |
+| QMI8658 六轴 IMU 模块 | 1 | 姿态传感器，**引脚需与 MPU6050 兼容** / 6-axis IMU, **MPU6050-pin-compatible** |
+| 0.96 寸 OLED 模块 | 1 | SSD1306，I2C 接口，调试显示 / I2C OLED display |
+| LM2596 DC-DC 稳压模块 | 1 | 12V → 5V/3.3V 降压 / buck regulator |
+| 12V 锂电池（DC 公头接口） | 1 | 供电 / power supply, DC barrel jack |
+| JDY-31 蓝牙串口透传模块 | 1 | **暂未接入**，后续速度环/转向环再加入 / not yet wired, reserved for speed/steering loop |
+| 其他板载电子元件 | 若干 | 电阻/电容/接插件等 / resistors, caps, connectors, etc. |
+
+> 注：QMI8658 模块选型时需确认与 MPU6050 的引脚兼容（VCC/GND/SCL/SDA/INT/AD0 等），以便直接替换或复用既有 MPU6050 底板。
+> Note: when choosing the QMI8658 module, confirm MPU6050 pin compatibility (VCC/GND/SCL/SDA/INT/AD0, etc.) for drop-in replacement or reuse of existing MPU6050 baseboards.
+
+---
+
+## 硬件设计说明 / Hardware Design Notes
+
+### 引脚分配 / Pin Mapping
+
+| 功能 / Function | 引脚 / Pin | 外设 / Peripheral |
+|---|---|---|
+| 电机1 PWM | PA8 | TIM1_CH1 |
+| 电机1 IN1 / IN2 | PA10 / PA11 | GPIO 推挽输出 |
+| 电机2 PWM | PA9 | TIM1_CH2 |
+| 电机2 IN1 / IN2 | PB4 / PB5 | GPIO 推挽输出 |
+| 编码器1（左） | PA0 / PA1 | TIM5 正交编码（32 位） |
+| 编码器2（右） | PA5 / PB3 | TIM2 正交编码（32 位） |
+| IMU I2C（QMI8658） | PB6 (SCL) / PB7 (SDA) | I2C1 |
+| OLED I2C | PB6 (SCL) / PB7 (SDA) | I2C1（与 IMU 同总线，地址区分） |
+| 蓝牙串口 | PA2 (TX) / PA3 (RX) | USART2 |
+| 按键 KEY1~KEY4 | PC15 / PB8 / PA6 / PB2 | EXTI 线 |
+
+### 关键设计点 / Key Design Points
+
+- **双编码器 32 位计数**：TIM5、TIM2 均为 STM32F4 的 32 位定时器，`ARR = 0xFFFFFFFF`，编码器模式下满量程防溢出，速度环直接差分 `CNT` 即可，无需回绕处理。
+- **PWM 定时器**：TIM1（高级定时器）CH1/CH2 输出 PWM，`ARR=999`、`PSC=83`，约 2kHz 载波；高级定时器需使能主输出（MOE）位。
+- **IMU 与 OLED 共用 I2C1**：QMI8658（`0x6B`）与 SSD1306（`0x3C`）挂同一条 I2C 总线，由 `I2C_Driver` 的多地址帧队列统一调度。
+- **供电链路**：12V 锂电池 → LM2596 降压 → 主控 / 电机驱动（TB6612FNG 的 VM 直接由 12V 供电）。
 
 ---
 
@@ -219,28 +267,30 @@ SoftWWDG_Check();
 |---|---|---|
 | IMU 采样 | ✅ | QMI8658 六轴采样 + IIR 低通滤波 + 上电零偏标定（`Z`） |
 | 电机闭环 | ✅ | `motor_cl` 位置环/速度环级联，编码器正交计数反馈 |
-| 直立环（姿态） | ✅ 基本稳定 | 角度环 → 角速度环串级（`Task_PostureCtrl`），一次手动调整可稳定约 1 分钟 |
+| 直立环（姿态） | ⚠️ 部分可用 | 角度环 → 角速度环串级（`Task_PostureCtrl`），静止初始化下需手动扶正后可短暂维持，尚未长期稳定 |
 | 转向环 / 速度环 | ⏳ | 尚未接入直立环，预留目标速度通道（`basespdcmd`/`diffspdcmd`） |
-| 姿态解算（真角度） | ⏳ | 目前直接用 `ay` 原始值当角度，未做互补滤波/卡尔曼 |
+| 姿态解算（真角度） | ⏳ | 目前直接用 `ay` 原始值当角度，未做互补滤波/卡尔曼/四元数 |
 
 **当前直立环的关键现状 / Key facts of the balance loop：**
-- 平衡目标角约 `ay ≈ 780`（±4g 量程，1g≈8000+，即约 0.09g 的安装偏置）。
-- 角度环 PID：`P=0.5, I=0.01, D=0.05`；角速度环 PID：`P=10, I=1, D=1.5`（增量式）。
-- 电机速度环 `KP=0.5`：早期增益过大导致超调，压低后稳定效果显著改善。
-- 角速度环含过零检测、失稳强推（`*out += 4000 * unstable`，满速补偿）等实验性补偿逻辑。
+- 平衡目标角为一个**安装偏置经验值**（存于 `xAngleIN[0]`，对应 ±4g 量程下的机械安装偏置，实际值随硬件装配而定）。
+- 控制结构为**角度环 → 角速度环串级**，均采用定点 PID（`shift=10`），角度环输出目标角速度、角速度环输出速度指令。
+- 电机速度环左右轮**分别整定**（早期增益过大导致超调，压低后稳定性改善）。
+- 角速度环含过零检测、失稳强推（满速补偿）等实验性补偿逻辑。
+- **已知局限**：直接用 `ay` 当倾角（被线加速度污染）+ 每层线性假设，导致模型在"静止稳定"与"大扰动抗扰"两种工况下难以兼顾，存在正反馈隐患；这些问题将在四元数姿态解算 + LQR 阶段解决。
 
 > **Working closed loop:**
 > - IMU sampling ✅: QMI8658 6-axis sampling + IIR low-pass + power-on bias calibration (`Z`).
 > - Motor closed loop ✅: `motor_cl` position/speed cascade with quadrature-encoder feedback.
-> - Balance loop ✅ (basically stable): angle-loop → angular-velocity-loop cascade (`Task_PostureCtrl`), holds ~1 minute after one manual adjustment.
+> - Balance loop ⚠️ (partially usable): angle-loop → angular-velocity-loop cascade (`Task_PostureCtrl`); after manual righting under static init it holds only briefly, not yet long-term stable.
 > - Steering/speed loop ⏳: not yet wired into the balance loop; target-speed channels reserved.
-> - True attitude estimation ⏳: currently raw `ay` is used as the angle; no complementary/Kalman filter yet.
+> - True attitude estimation ⏳: currently raw `ay` is used as the angle; no complementary/Kalman/quaternion filter yet.
 >
 > **Key facts of the balance loop:**
-> - Balance target angle ≈ `ay ≈ 780` (±4g range, 1g≈8000+, i.e. ~0.09g mounting bias).
-> - Angle-loop PID: `P=0.5, I=0.01, D=0.05`; angular-velocity-loop PID: `P=10, I=1, D=1.5` (incremental).
-> - Motor speed-loop `KP=0.5`: early over-gain caused overshoot; lowering it markedly improved stability.
-> - The angular-velocity loop contains experimental compensation such as zero-crossing detection and instability forcing (`*out += 4000 * unstable`, full-speed compensation).
+> - The balance target angle is an **empirical mounting-bias value** (stored in `xAngleIN[0]`, corresponding to the mechanical mounting bias at ±4g range; the actual value depends on hardware assembly).
+> - Control structure is an **angle-loop → angular-velocity-loop cascade**, both fixed-point PID (`shift=10`); the angle loop outputs a target angular velocity, the angular-velocity loop outputs a speed command.
+> - The motor speed loop is **tuned separately for left/right wheels** (early over-gain caused overshoot; lowering it improved stability).
+> - The angular-velocity loop contains experimental compensation such as zero-crossing detection and instability forcing (full-speed compensation).
+> - **Known limitation**: using raw `ay` as the tilt angle (contaminated by linear acceleration) plus per-stage linear assumptions makes it hard to cover both "static stabilization" and "large-disturbance rejection"; there is a positive-feedback hazard. These will be addressed in the quaternion attitude estimation + LQR stage.
 
 ---
 
@@ -268,9 +318,9 @@ SoftWWDG_Check();
 
 ## 演示 / Demo
 
-v1.0 版本控制效果演示（一次手动调整后稳定约 1 分钟）：
+v1.0 版本控制效果演示（静止初始化、手动扶正后短暂直立）：
 
-v1.0 control demo (holds ~1 minute after one manual adjustment):
+v1.0 control demo (briefly upright after manual righting under static init):
 
 <video src="项目演示视频.mp4" controls width="100%"></video>
 
@@ -279,7 +329,7 @@ v1.0 control demo (holds ~1 minute after one manual adjustment):
 ## 构建 / Build
 
 - **工具链 / Toolchain**：Keil MDK（`project.uvprojx`）
-- **目标 / Target**：STM32F401RE
+- **目标 / Target**：STM32F401RCT6
 - **RTOS**：FreeRTOS（`FreeRTOSConfig.h` 见 `User/`）
 
 ## 许可 / License
