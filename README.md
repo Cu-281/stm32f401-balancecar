@@ -51,10 +51,13 @@ stm32f401-balancecar/          # 平衡车（本仓库）/ top-level project (th
 
 This project consists of **two repositories** in an "upper-level project ↔ common library" relationship:
 
-| 仓库 / Repo | 定位 / Role | 内容 / Contents |
-|---|---|---|
-| **`stm32f401-balancecar`**（本仓库 / this repo） | 顶层工程 / top-level project | 平衡车业务、RTOS 任务、控制环组装 / business logic, RTOS tasks, control-loop assembly |
-| **`stm32f4-Public`** | 公共库 / common library | 控制链路、数据帧、优先级队列、软看门狗、PID、`self_HAL`、FreeRTOS、CMSIS、STM32 标准库 / control link, data frame, priority queue, software watchdog, PID, `self_HAL`, FreeRTOS, CMSIS, STM32 std periph |
+| 仓库 / Repo | 定位 / Role | 内容 / Contents | 许可协议 / License |
+|---|---|---|---|
+| **`stm32f401-balancecar`**（本仓库 / this repo） | 顶层工程 / top-level project | 平衡车业务、RTOS 任务、控制环组装 / business logic, RTOS tasks, control-loop assembly | **GPLv3** |
+| **`stm32f4-Public`** | 公共库 / common library | 控制链路、数据帧、优先级队列、软看门狗、PID、`self_HAL`、FreeRTOS、CMSIS、STM32 标准库 / control link, data frame, priority queue, software watchdog, PID, `self_HAL`, FreeRTOS, CMSIS, STM32 std periph | **MIT** |
+
+> 两个仓库采用**不同许可**：顶层工程（本仓库）用 **GPLv3** 保护完整实现；公共库 `Public` 用 **MIT**，以便被更多工程（含商用）自由复用。请分别遵守各自仓库内的 `LICENSE` / 许可声明。
+> The two repositories use **different licenses**: the top-level project (this repo) is **GPLv3** to protect the full implementation, while the common library `Public` is **MIT** so it can be freely reused (including commercially). Please follow each repository's own `LICENSE` / license notice respectively.
 
 **公共库仓库地址 / Common library repository**：
 
